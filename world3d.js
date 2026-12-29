@@ -269,7 +269,8 @@ function buildIsland() {
   shorelineFoam=new THREE.Mesh(new THREE.TorusGeometry(7.15,0.12,5,128),foamMat);
   shorelineFoam.rotation.x=Math.PI/2;shorelineFoam.scale.set(1,0.88,1);shorelineFoam.position.y=-0.39;scene.add(shorelineFoam);
 
-  // Main villa: layered Mediterranean plaster, stone base, timber pergola and arched openings.
+  // MI villa fallback: a larger Mediterranean courtyard residence with a real pool.
+  // The licensed detailed GLB is loaded below; this self-contained build remains visible if it fails.
   const villa=new THREE.Group();
   proceduralVilla = villa;
   const plaster=new THREE.MeshStandardMaterial({color:"#eee7d8",roughness:0.88});
@@ -278,49 +279,71 @@ function buildIsland() {
   const wood=new THREE.MeshStandardMaterial({color:"#654633",roughness:0.82});
   const terracotta=new THREE.MeshStandardMaterial({color:"#a94f38",roughness:0.93});
   const glass=new THREE.MeshPhysicalMaterial({color:"#80b8c5",roughness:0.14,metalness:0.12,transparent:true,opacity:0.76,clearcoat:0.8});
+  const water=new THREE.MeshPhysicalMaterial({color:"#2d9eae",roughness:0.12,metalness:0.08,transparent:true,opacity:0.86,clearcoat:1});
   const warm=new THREE.MeshStandardMaterial({color:"#e6b978",emissive:"#5b3518",emissiveIntensity:0.32});
-  const box=(w,h,d,mat,x,y,z,parent=villa)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m};
-  box(4.1,2.45,3.35,plaster,0,1.35,0);
-  box(4.2,0.35,3.45,stone,0,0.17,0);
-  // Sloped roof panels and terracotta ridge.
-  const roofPanel=(z,angle)=>{const m=box(4.55,0.16,2.0,terracotta,0,2.77,z);m.rotation.x=angle;return m};
-  roofPanel(-0.72,-0.43);roofPanel(0.72,0.43);
-  const ridge=new THREE.Mesh(new THREE.CylinderGeometry(0.11,0.11,4.65,12),terracotta);
-  ridge.rotation.z=Math.PI/2;ridge.position.set(0,3.19,0);villa.add(ridge);
-  // Door and windows with deep frames, shutters and reflected blue glass.
-  box(0.9,1.9,0.12,wood,0,1.1,1.72);
-  box(0.65,1.45,0.035,warm,0,1.22,1.80);
-  for(const x of [-1.38,1.38]){
-    box(0.94,1.18,0.07,white,x,1.5,1.72);
-    box(0.76,0.98,0.035,glass,x,1.5,1.77);
-    for(const side of [-1,1]){
-      box(0.11,1.2,0.08,wood,x+side*0.52,1.5,1.76);
-      for(let k=0;k<5;k++)box(0.1,0.035,0.1,white,x+side*0.52,1.08+k*0.19,1.82);
+  const box=(w,h,d,mat,x,y,z,parent=villa)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;};
+  const roof=(w,d,x,z,y=1.85)=> {
+    const panel=box(w,0.18,d,terracotta,x,y,z);
+    panel.rotation.x=0.04;
+    return panel;
+  };
+  // Main two-storey residence.
+  box(4.25,2.55,3.45,plaster,0,1.38,0);
+  box(4.38,0.28,3.58,stone,0,0.18,0);
+  box(4.55,0.18,3.85,terracotta,0,2.78,0);
+  box(0.95,0.15,3.9,terracotta,0,2.95,0);
+  box(0.92,1.95,0.13,wood,0,1.08,1.78);
+  box(0.68,1.48,0.04,warm,0,1.18,1.86);
+  for(const y of [1.38,2.25]){
+    for(const x of [-1.35,1.35]){
+      box(0.92,0.86,0.07,white,x,y,1.78);
+      box(0.72,0.68,0.035,glass,x,y,1.83);
+      for(const side of [-1,1]) box(0.12,0.9,0.09,wood,x+side*0.52,y,1.83);
+      box(1.06,0.1,0.13,white,x,y+0.5,1.83);
     }
-    box(1.08,0.12,0.14,white,x,2.13,1.78);
   }
-  // Arched porch: columns, curved arch voussoirs and stone steps.
-  box(4.35,0.16,1.15,stone,0,0.34,2.15);
-  for(const x of [-1.85,1.85]){
-    const col=new THREE.Mesh(new THREE.CylinderGeometry(0.11,0.14,2.2,16),white);
-    col.position.set(x,1.45,2.58);col.castShadow=true;villa.add(col);
-    const cap=new THREE.Mesh(new THREE.CylinderGeometry(0.19,0.19,0.12,16),white);
-    cap.position.set(x,2.58,2.58);villa.add(cap);
+  // Two single-storey wings frame a private open courtyard.
+  for(const side of [-1,1]){
+    const x=side*3.05;
+    box(2.25,1.72,4.75,plaster,x,0.96,1.05);
+    box(2.34,0.22,4.86,stone,x,0.15,1.05);
+    roof(2.55,4.98,x,1.05,1.92);
+    // French doors and side windows face into the courtyard.
+    const faceX=x-side*1.14;
+    for(const z of [0.15,1.95]){
+      box(0.1,1.28,0.92,white,faceX,0.95,z);
+      box(0.055,1.05,0.68,glass,faceX+side*0.035,0.95,z);
+      box(0.09,1.34,0.11,wood,faceX+side*0.07,0.95,z-0.47);
+      box(0.09,1.34,0.11,wood,faceX+side*0.07,0.95,z+0.47);
+    }
   }
-  const arch=new THREE.Mesh(new THREE.TorusGeometry(1.85,0.13,10,40,Math.PI),white);
-  arch.rotation.z=Math.PI;arch.position.set(0,2.52,2.58);villa.add(arch);
-  box(4.5,0.13,0.16,wood,0,2.53,2.58);
-  for(let i=0;i<4;i++)box(1.4,0.12,0.38,stone,0,0.09+i*0.1,2.85+i*0.34);
-  // Pergola with slats and climbing vine.
-  for(const x of [-2.1,2.1]){
-    const p=new THREE.Mesh(new THREE.CylinderGeometry(0.055,0.07,2.5,10),wood);
-    p.position.set(x,1.4,3.65);villa.add(p);
+  // Courtyard stone paving, raised coping and a turquoise plunge pool.
+  box(4.0,0.12,3.75,stone,0,0.29,2.55);
+  box(2.85,0.34,1.92,white,0,0.46,2.72);
+  box(2.55,0.12,1.62,water,0,0.67,2.72);
+  for(const x of [-1.36,1.36]) box(0.12,0.22,1.92,white,x,0.62,2.72);
+  for(const z of [1.82,3.62]) box(2.84,0.22,0.12,white,0,0.62,z);
+  // Broad front steps and a shaded timber pergola on the courtyard edge.
+  for(let i=0;i<4;i++) box(3.25,0.12,0.34,stone,0,0.12+i*0.09,4.12+i*0.29);
+  for(const x of [-1.8,1.8]){
+    const post=new THREE.Mesh(new THREE.CylinderGeometry(0.055,0.075,2.35,12),wood);
+    post.position.set(x,1.35,4.1);villa.add(post);
   }
-  box(4.5,0.12,1.45,wood,0,2.58,3.55);
-  for(let i=0;i<11;i++)box(0.07,0.09,1.6,wood,-2.05+i*0.41,2.69,3.55);
-  const chimney=box(0.48,0.92,0.48,plaster,1.35,3.18,-0.75);
-  box(0.6,0.1,0.6,stone,1.35,3.68,-0.75);
-  villa.position.set(-2.35,heightAt(-2.35,-2.3)+0.05,-2.3);villa.rotation.y=-0.18;scene.add(villa);
+  box(3.9,0.14,1.55,wood,0,2.55,4.1);
+  for(let i=0;i<10;i++) box(0.07,0.1,1.72,wood,-1.72+i*0.382,2.67,4.1);
+  // Warm wall lanterns and low terracotta planters.
+  const lampMat=new THREE.MeshStandardMaterial({color:"#ffd89a",emissive:"#a95d23",emissiveIntensity:0.7});
+  for(const x of [-1.78,1.78]){
+    const lamp=new THREE.Mesh(new THREE.BoxGeometry(0.16,0.26,0.12),lampMat);
+    lamp.position.set(x,2.0,1.83);villa.add(lamp);
+    const pot=new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.16,0.34,12),terracotta);
+    pot.position.set(x,0.55,4.35);villa.add(pot);
+    const shrub=new THREE.Mesh(new THREE.SphereGeometry(0.34,12,10),new THREE.MeshStandardMaterial({color:"#54764b",roughness:1}));
+    shrub.position.set(x,0.91,4.35);shrub.scale.y=0.82;villa.add(shrub);
+  }
+  villa.position.set(-2.35,heightAt(-2.35,-2.3)+0.05,-2.3);
+  villa.rotation.y=-0.18;
+  scene.add(villa);
 
   // Mediterranean cypress and olive trees with layered leaf clusters.
   const bark=new THREE.MeshStandardMaterial({color:"#66503a",roughness:1});
