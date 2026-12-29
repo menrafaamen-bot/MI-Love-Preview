@@ -138,19 +138,42 @@ function makeHouseRooms(){
  const replaceWithGLB=async(url,name,x,z,targetWidth,removeNames,rotationY=0)=>{
   try{
    const model=await loadRealFurniture(url,name,x,z,targetWidth,rotationY);
-   for(const oldName of removeNames){const matches=[];scene.traverse(o=>{if(o.name===oldName)matches.push(o);});for(const old of matches)old.parent?.remove(old);}
+   const nodes=[];
+   model.traverse(o=>{if(o.isMesh)nodes.push(o);});
+   const pick=(pattern)=>{
+    const matches=nodes.filter(o=>pattern.test((o.name+" "+(o.parent?.name||"")).toLowerCase()));
+    if(!matches.length)return null;
+    matches.sort((a,b)=>{
+     const ba=new THREE.Box3().setFromObject(a),bb=new THREE.Box3().setFromObject(b);
+     const sa=ba.getSize(new THREE.Vector3()),sb=bb.getSize(new THREE.Vector3());
+     return sb.x*sb.y*sb.z-sa.x*sa.y*sa.z;
+    });
+    return matches[0];
+   };
+   const assign=(objectName,pattern)=>{
+    const item=objects.find(o=>o.name===objectName),mesh=pick(pattern);
+    if(item&&mesh){item.mesh=mesh;return true;}
+    return false;
+   };
+   let mapped=[];
    if(name==="غرفة المعيشة الواقعية"){
-    for(const key of ["الأريكة","التلفاز","طاولة القهوة","مكتبة الكتب"]){const item=objects.find(o=>o.name===key);if(item)item.mesh=model;}
+    mapped=[assign("الأريكة",/sofa|couch|sectional/),assign("التلفاز",/television|\btv\b|screen/),assign("طاولة القهوة",/coffee.?table|table/),assign("مكتبة الكتب",/book.?case|bookshelf|shelf/)];
    }else if(name==="غرفة النوم"){
-    for(const key of ["السرير","خزانة الملابس"]){const item=objects.find(o=>o.name===key);if(item)item.mesh=model;}
+    mapped=[assign("السرير",/bed|mattress/),assign("خزانة الملابس",/wardrobe|closet|cabinet/)];
    }else if(name==="مغسلة الحمّام"){
-    const item=objects.find(o=>o.name==="الحمّام");if(item)item.mesh=model;
+    mapped=[assign("الحمّام",/vanity|sink|basin/)];
    }else if(name==="المطبخ الواقعي"){
-    for(const key of ["المطبخ","الثلاجة"]){const item=objects.find(o=>o.name===key);if(item)item.mesh=model;}
+    mapped=[assign("المطبخ",/kitchen|counter|island|cabinet/),assign("الثلاجة",/fridge|refrigerator/)];
    }else{
-    const item=objects.find(o=>o.name===name);if(item)item.mesh=model;
+    const item=objects.find(o=>o.name===name);
+    if(item){item.mesh=model;mapped=[true];}
    }
-   document.dispatchEvent(new CustomEvent("mi-sim-assets",{detail:{furniture:[name]}}));
+   // Remove primitive stand-ins only when the imported room exposes a matching object.
+   if(mapped.some(Boolean)){
+    const fallbackNames=name==="غرفة المعيشة الواقعية"?["sofa","coffee table","tv console","television","bookcase"]:name==="غرفة النوم"?["bed frame","mattress","wardrobe"]:name==="المطبخ الواقعي"?["kitchen lower cabinets","kitchen island","fridge"]:name==="مغسلة الحمّام"?["bath vanity","bath basin"]:removeNames;
+    for(const oldName of fallbackNames){const matches=[];scene.traverse(o=>{if(o!==model&&o.name===oldName)matches.push(o);});for(const old of matches)old.parent?.remove(old);}
+   }
+   document.dispatchEvent(new CustomEvent("mi-sim-assets",{detail:{furniture:[name],mapped:mapped.filter(Boolean).length}}));
   }catch(err){console.warn("MI real asset unavailable:",name,err);}
  };
  replaceWithGLB("https://mint.gg/free-3d-models/download/furnished-living-room.glb","غرفة المعيشة الواقعية",0,0,5.0,["real-sofa","sofa","sofa base","sofa back","sofa arm","seat cushion","throw pillow","coffee table","table top","table leg","book","vase","television","tv screen","tv console","bookcase","shelf","floor lamp","curtain","rug","rug inset"]);
@@ -208,7 +231,7 @@ function walkTo(p){
  waypoints=[];target=null;moving=false;
 }
 function interact(kind){if(!sim)return;moving=false;target=null;const effects={sit:{energy:3,fun:1},tv:{fun:16,energy:2},read:{fun:9,social:1},plant:{fun:3},eat:{hunger:22,social:1},coffee:{fun:2}};const e=effects[kind]||{};for(const k in e)needs[k]=Math.min(100,needs[k]+e[k]);document.dispatchEvent(new CustomEvent("mi-sim-action",{detail:{kind,needs:{...needs}}}));}
-function onTap(ev){const rect=renderer.domElement.getBoundingClientRect();pointer.x=((ev.clientX-rect.left)/rect.width)*2-1;pointer.y=-((ev.clientY-rect.top)/rect.height)*2+1;ray.setFromCamera(pointer,camera);const hits=ray.intersectObjects(scene.children,true);if(!hits.length)return;let obj=hits[0].object;while(obj&&obj.parent!==scene)obj=obj.parent;const found=objects.find(o=>o.mesh===obj||o.mesh?.children?.includes(hits[0].object));if(found){document.dispatchEvent(new CustomEvent("mi-sim-object",{detail:found}));interact(found.kind);return;}if(hits[0].point.y<.2)walkTo(hits[0].point);}
+function onTap(ev){const rect=renderer.domElement.getBoundingClientRect();pointer.x=((ev.clientX-rect.left)/rect.width)*2-1;pointer.y=-((ev.clientY-rect.top)/rect.height)*2+1;ray.setFromCamera(pointer,camera);const hits=ray.intersectObjects(scene.children,true);if(!hits.length)return;let obj=hits[0].object;while(obj&&obj.parent!==scene)obj=obj.parent;const found=objects.find(o=>o.mesh===obj||o.mesh===hits[0].object||o.mesh?.getObjectById?.(hits[0].object.id));if(found){document.dispatchEvent(new CustomEvent("mi-sim-object",{detail:found}));interact(found.kind);return;}if(hits[0].point.y<.2)walkTo(hits[0].point);}
 export function initMISim(element){
  if(ready)return true;if(!element)return false;host=element;
  try{scene=new THREE.Scene();makeRoom();makeHouseRooms();const w=Math.max(320,host.clientWidth),h=Math.max(280,host.clientHeight);const viewWidth=Math.max(13,12*h/w);camera=new THREE.OrthographicCamera(-viewWidth/2,viewWidth/2,(viewWidth*h/w)/2,-(viewWidth*h/w)/2,.1,100);updateCamera();renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:"high-performance"});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.7));renderer.setSize(w,h);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;host.innerHTML="";host.appendChild(renderer.domElement);renderer.domElement.style.cssText="width:100%;height:100%;display:block;touch-action:none";
