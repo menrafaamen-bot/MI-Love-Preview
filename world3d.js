@@ -26,6 +26,7 @@ let runHeld = false;
 let jumpVelocity = 0;
 let jumpOffset = 0;
 let isJumping = false;
+let isSeated = false;
 let cameraYaw = 0;
 const loader = new GLTFLoader();
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
@@ -741,14 +742,27 @@ function addIslandControls(interactiveSeats=[]){
   interact.textContent='اجلس';
   Object.assign(interact.style,{position:'absolute',left:'50%',bottom:'22px',transform:'translateX(-50%)',padding:'11px 20px',borderRadius:'22px',background:'#8a654ddd',border:'1px solid #f5e8c8',color:'#fff',fontSize:'14px',fontWeight:'700',zIndex:'7',display:'none'});
   interact.addEventListener('click',()=>{
-    if(!primaryAvatar?.root||!nearbySeat)return;
+    if(!primaryAvatar?.root)return;
+    if(isSeated){
+      isSeated=false;
+      playClip(primaryAvatar,'Idle');
+      interact.textContent='اجلس';
+      return;
+    }
+    if(!nearbySeat)return;
+    const sitClip=primaryAvatar.clips?.find(c=>/sit|sitting|sit down/i.test(c.name));
+    if(!sitClip){
+      interact.textContent='حركة الجلوس غير متاحة';
+      window.setTimeout(()=>{if(!isSeated)interact.textContent='اجلس';},1800);
+      return;
+    }
     const seat=nearbySeat;
-    avatars.forEach(a=>{if(a.root){a.root.position.x=seat.x;a.root.position.z=seat.z;}});
+    primaryAvatar.root.position.x=seat.x;
+    primaryAvatar.root.position.z=seat.z;
     primaryAvatar.root.rotation.y=seat.rotation+Math.PI;
-    const hasSit=playClip(primaryAvatar,'Sit',true)||playClip(primaryAvatar,'Sitting',true)||playClip(primaryAvatar,'Sit Down',true);
-    interact.textContent=hasSit?'استمتع بالجلسة':'وصلت إلى كرسي الشاطئ';
-    interact.disabled=true;
-    window.setTimeout(()=>{interact.disabled=false;interact.textContent='اجلس';},2200);
+    isSeated=true;
+    playClip(primaryAvatar,sitClip.name);
+    interact.textContent='قف';
   });
   host.appendChild(interact);
   let nearbySeat=null;
@@ -813,7 +827,7 @@ export async function initMIWorld(element) {
       if (!initialized) return;
       const delta = Math.min(clock.getDelta(), 0.05);
       mixers.forEach((mixer) => mixer.update(delta));
-      if(primaryAvatar?.root && moveHeld){
+      if(primaryAvatar?.root && moveHeld && !isSeated){
         const root=primaryAvatar.root,mag=Math.hypot(moveVector.x,moveVector.z)||1;
         const speed=runHeld?4.35:2.55;
         const ix=moveVector.x/mag,iz=moveVector.z/mag;
@@ -826,7 +840,7 @@ export async function initMIWorld(element) {
           cameraYaw=Math.atan2(dx,dz);root.rotation.y=cameraYaw;
           if(primaryAvatar.currentAction && !primaryAvatar.currentAction.getClip().name.toLowerCase().includes("walk"))playClip(primaryAvatar,"Walk");
         }
-      }else if(primaryAvatar?.root && primaryAvatar.currentAction && !primaryAvatar.currentAction.getClip().name.toLowerCase().includes("idle"))playClip(primaryAvatar,"Idle");
+      }else if(primaryAvatar?.root && !isSeated && primaryAvatar.currentAction && !primaryAvatar.currentAction.getClip().name.toLowerCase().includes("idle"))playClip(primaryAvatar,"Idle");
       if(primaryAvatar?.root){
         if(isJumping){jumpOffset+=jumpVelocity*delta;jumpVelocity-=13.5*delta;if(jumpOffset<=0){jumpOffset=0;jumpVelocity=0;isJumping=false;}}
         avatars.forEach(a=>{if(!a.root)return;const gx=a.root.position.x/1.55,gz=a.root.position.z/1.55;const ground=terrainHeightAt(gx,gz)*1.22+0.08;a.root.position.y=ground+jumpOffset;});
