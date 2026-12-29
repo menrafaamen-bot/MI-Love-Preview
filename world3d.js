@@ -35,6 +35,7 @@ let smoothedMove = {x:0,z:0};
 const collisionCircles = [];
 const loader = new GLTFLoader();
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+const WORLD_SCALE = 2.0;
 
 function makeFallback(color = "#a85d83") {
   const group = new THREE.Group();
@@ -124,7 +125,7 @@ function playClip(entry, wanted, oneShot = false) {
 }
 
 function addTree(x, z, shade, scale = 1, variant = 0) {
-  collisionCircles.push({x:x*1.55,z:z*1.55,r:0.72*scale*1.55});
+  collisionCircles.push({x:x*WORLD_SCALE,z:z*WORLD_SCALE,r:0.72*scale*WORLD_SCALE});
   const bark = new THREE.MeshStandardMaterial({ color: "#76513b", roughness: 1 });
   const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.17, 1.45, 9), bark);
   trunk.position.set(x, 0.68 * scale, z);
@@ -151,7 +152,7 @@ function addTree(x, z, shade, scale = 1, variant = 0) {
 }
 
 function addBush(x, z, scale = 1) {
-  collisionCircles.push({x:x*1.55,z:z*1.55,r:0.48*scale*1.55});
+  collisionCircles.push({x:x*WORLD_SCALE,z:z*WORLD_SCALE,r:0.48*scale*WORLD_SCALE});
   const material = new THREE.MeshStandardMaterial({ color: "#477a52", roughness: 1 });
   const group = new THREE.Group();
   for (const [px, py, pz, s] of [[0,0.28,0,0.48],[-0.3,0.2,0.08,0.34],[0.28,0.2,-0.06,0.36]]) {
@@ -323,7 +324,7 @@ function buildIsland() {
   // Broken boulders and a pale rock shelf continue the coastline around the arch.
   for(let i=0;i<9;i++){
     const a=-0.52+i*0.105;
-    const x=7.45+Math.cos(a)*0.92,z=-1.72+Math.sin(a)*1.55;
+    const x=7.45+Math.cos(a)*0.92,z=-1.72+Math.sin(a)*WORLD_SCALE;
     cliffRock(x,-0.04+(i%3)*0.12,z,0.38+(i%2)*0.18,0.42+(i%3)*0.16,0.48,
       i%3===0?cliffShade:cliffLight,i*0.41);
   }
@@ -419,7 +420,7 @@ function buildIsland() {
   villa.rotation.y=-0.18;
   worldRoot.add(villa);
   // Oriented collision volume for the villa and courtyard structures.
-  collisionCircles.push({type:"villa",x:villa.position.x*1.55,z:villa.position.z*1.55,rotation:villa.rotation.y,minX:-4.55,maxX:4.55,minZ:-2.35,maxZ:6.65});
+  collisionCircles.push({type:"villa",x:villa.position.x*WORLD_SCALE,z:villa.position.z*WORLD_SCALE,rotation:villa.rotation.y,minX:-4.55,maxX:4.55,minZ:-2.35,maxZ:6.65});
 
   // Mediterranean cypress and olive trees with layered leaf clusters.
   const bark=new THREE.MeshStandardMaterial({color:"#66503a",roughness:1});
@@ -718,7 +719,7 @@ function addBeachBonfire(){
   const glow=new THREE.PointLight(0xff8738,1.7,8,2);
   glow.position.set(0,1.0,0);fireGroup.add(glow);
   worldRoot.add(fireGroup);
-  collisionCircles.push({x:x*1.55,z:z*1.55,r:1.05});
+  collisionCircles.push({x:x*WORLD_SCALE,z:z*WORLD_SCALE,r:1.05});
 
   // Two relaxed beach loungers face the fire without blocking the jetty.
   const makeLounge=(lx,lz,rot)=>{
@@ -738,7 +739,7 @@ function addBeachBonfire(){
     }
     g.position.set(lx,base,lz);g.rotation.y=rot;g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
     worldRoot.add(g);
-    collisionCircles.push({x:lx*1.55,z:lz*1.55,r:0.82});
+    collisionCircles.push({x:lx*WORLD_SCALE,z:lz*WORLD_SCALE,r:0.82});
   };
   makeLounge(-1.35,6.05,-0.62);
   makeLounge(2.35,6.0,0.62);
@@ -881,8 +882,8 @@ function addInteractiveBeachSeats(){
     frame.position.set(0,0.16,0.02);g.add(frame);
     g.position.set(x,base,z);g.rotation.y=rotation;g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
     worldRoot.add(g);
-    seats.push({x:x*1.55,z:z*1.55,y:base*1.22,rotation});
-    collisionCircles.push({x:x*1.55,z:z*1.55,r:0.92});
+    seats.push({x:x*WORLD_SCALE,z:z*WORLD_SCALE,y:base*1.22,rotation});
+    collisionCircles.push({x:x*WORLD_SCALE,z:z*WORLD_SCALE,r:0.92});
   };
   makeSeat(-4.05,4.35,-0.24);
   makeSeat(-0.65,5.1,0.18);
@@ -938,7 +939,7 @@ async function loadPartner(url, label, x, color) {
     makeMaterialCopies(root);
     fitModel(root);
     // Keep both partners in the open foreground, clear of the villa and pergola.
-    root.position.set(x*1.18,(terrainHeightAt(x*1.18,3.8)+0.08)*1.22,3.8*1.55);
+    root.position.set(x*1.18,(terrainHeightAt(x*1.18,3.8)+0.08)*1.22,3.8*WORLD_SCALE);
     root.rotation.y = x < 0 ? -0.12 : 0.12;
     root.traverse((node) => {
       if (node.isMesh) {
@@ -969,7 +970,7 @@ async function loadPartner(url, label, x, color) {
       loadingLabel.style.lineHeight = "1.5";
     }
     const fallback = makeFallback(color);
-    fallback.position.set(x*1.18,(terrainHeightAt(x*1.18,3.8)+0.08)*1.22,3.8*1.55);
+    fallback.position.set(x*1.18,(terrainHeightAt(x*1.18,3.8)+0.08)*1.22,3.8*WORLD_SCALE);
     scene.add(fallback);
     const entry = { root: fallback, mixer: null, clips: [], currentAction: null, label, fallback: true };
     avatars.push(entry);
@@ -980,8 +981,8 @@ async function loadPartner(url, label, x, color) {
 function addIslandControls(interactiveSeats=[]){
   if(!host||host.querySelector('.mi-explore-pad'))return;
   const pad=document.createElement('div');pad.className='mi-explore-pad';
-  Object.assign(pad.style,{position:'absolute',left:'18px',bottom:'18px',width:'116px',height:'116px',borderRadius:'50%',background:'#183b4bcc',border:'2px solid #e8f4e5aa',zIndex:'6',touchAction:'none'});
-  const knob=document.createElement('div');Object.assign(knob.style,{position:'absolute',left:'33px',top:'33px',width:'46px',height:'46px',borderRadius:'50%',background:'#f3ead8dd',border:'2px solid white'});pad.append(knob);
+  Object.assign(pad.style,{position:'absolute',left:'18px',bottom:'22px',width:'132px',height:'132px',borderRadius:'50%',background:'#183b4bcc',border:'2px solid #e8f4e5aa',zIndex:'6',touchAction:'none'});
+  const knob=document.createElement('div');Object.assign(knob.style,{position:'absolute',left:'39px',top:'39px',width:'50px',height:'50px',borderRadius:'50%',background:'#f3ead8dd',border:'2px solid white'});pad.append(knob);
   const tip=document.createElement('div');tip.textContent='اسحب للتحرك في الجزيرة';Object.assign(tip.style,{position:'absolute',left:'50%',bottom:'140px',transform:'translateX(-50%)',whiteSpace:'nowrap',background:'#142b2acc',color:'white',padding:'6px 10px',borderRadius:'16px',fontSize:'11px'});
   const back=document.createElement('button');back.textContent='✕ خروج';Object.assign(back.style,{position:'absolute',left:'14px',top:'14px',padding:'10px 14px',borderRadius:'22px',background:'#183b4bdc',border:'1px solid #f5e8c8',color:'#fff',fontSize:'13px',fontWeight:'700',zIndex:'10'});back.addEventListener('click',()=>{if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{});host.classList.remove('mi-immersive');host.style.position='relative';host.style.inset='auto';host.style.width='100%';host.style.height='320px';host.style.minHeight='320px';host.style.maxHeight='none';host.style.zIndex='auto';host.style.borderRadius='16px';host.style.touchAction='auto';host.style.overflow='hidden';host.style.margin='';host.style.padding='';document.documentElement.style.overflow='';document.body.style.overflow='';document.body.style.margin='';resizeMIWorld();});host.appendChild(back);
   const timeButton=document.createElement('button');timeButton.textContent='🌙 ليل';Object.assign(timeButton.style,{position:'absolute',right:'16px',top:'16px',padding:'10px 14px',borderRadius:'22px',background:'#183b4bdc',border:'1px solid #f5e8c8',color:'#fff',fontSize:'13px',fontWeight:'600',zIndex:'7'});
@@ -990,7 +991,7 @@ function addIslandControls(interactiveSeats=[]){
   const enter=document.createElement('button');enter.textContent='ادخل البيت';Object.assign(enter.style,{position:'absolute',left:'50%',top:'68%',transform:'translateX(-50%)',padding:'12px 22px',borderRadius:'24px',background:'#76533ddd',border:'1px solid #f5e8c8',color:'#fff',fontSize:'15px',fontWeight:'700',zIndex:'8',display:'none'});host.appendChild(enter);
   const leave=document.createElement('button');leave.textContent='اخرج إلى الجزيرة';Object.assign(leave.style,{position:'absolute',left:'50%',top:'16px',transform:'translateX(-50%)',padding:'11px 18px',borderRadius:'22px',background:'#76533ddd',border:'1px solid #f5e8c8',color:'#fff',fontSize:'14px',fontWeight:'700',zIndex:'8',display:'none'});host.appendChild(leave);
   enter.addEventListener('click',enterVilla);leave.addEventListener('click',exitVilla);
-  const checkDoor=()=>{if(!primaryAvatar?.root||insideVilla)return;const p=primaryAvatar.root.position;const dx=p.x-(-2.35*1.55),dz=p.z-(0.1*1.55);enter.style.display=Math.hypot(dx,dz)<3.1?'block':'none';};
+  const checkDoor=()=>{if(!primaryAvatar?.root||insideVilla)return;const p=primaryAvatar.root.position;const dx=p.x-(-2.35*WORLD_SCALE),dz=p.z-((-2.3+1.86)*WORLD_SCALE);enter.style.display=Math.hypot(dx,dz)<2.6?'block':'none';};
   window.setInterval(()=>{checkDoor();leave.style.display=insideVilla?'block':'none';},250);
   const interact=document.createElement('button');
   interact.textContent='اجلس';
@@ -1035,27 +1036,27 @@ function addIslandControls(interactiveSeats=[]){
   boatAction.addEventListener('click',()=>{
     if(!seaBoat||!primaryAvatar?.root)return;
     if(isBoating){
-      const dockX=2.45*1.55,dockZ=5.45*1.55;
-      if(Math.hypot(seaBoat.position.x*1.55-dockX,seaBoat.position.z*1.55-dockZ)>3.0){
+      const dockX=2.45*WORLD_SCALE,dockZ=5.45*WORLD_SCALE;
+      if(Math.hypot(seaBoat.position.x*WORLD_SCALE-dockX,seaBoat.position.z*WORLD_SCALE-dockZ)>3.0){
         boatAction.textContent='ارجع إلى الرصيف أولاً';
         window.setTimeout(()=>{if(isBoating)boatAction.textContent='أبحر';},1500);
         return;
       }
       isBoating=false;
-      avatars.forEach((a,i)=>{if(a.root){a.root.position.set((2.25+i*0.65)*1.55,terrainHeightAt(2.25+i*0.65,4.9)*1.22+0.08,4.9*1.55);}});
+      avatars.forEach((a,i)=>{if(a.root){a.root.position.set((2.25+i*0.65)*WORLD_SCALE,terrainHeightAt(2.25+i*0.65,4.9)*1.22+0.08,4.9*WORLD_SCALE);}});
       boatAction.textContent='اركب القارب';
       return;
     }
     isBoating=true;
     moveHeld=false;moveVector={x:0,z:0};smoothedMove={x:0,z:0};
-    avatars.forEach((a,i)=>{if(a.root){a.root.position.set((seaBoat.position.x+(i===0?-0.24:0.24))*1.55,(seaBoat.position.y+0.52)*1.22,(seaBoat.position.z-0.05)*1.55);a.root.rotation.y=0;}});
+    avatars.forEach((a,i)=>{if(a.root){a.root.position.set((seaBoat.position.x+(i===0?-0.24:0.24))*WORLD_SCALE,(seaBoat.position.y+0.52)*1.22,(seaBoat.position.z-0.05)*WORLD_SCALE);a.root.rotation.y=0;}});
     boatAction.textContent='أبحر';
   });
   const boatCheck=()=>{
     if(!seaBoat||!primaryAvatar?.root||insideVilla)return;
     if(isBoating){boatAction.style.display='block';boatAction.textContent='انزل إلى الشاطئ';return;}
     const p=primaryAvatar.root.position;
-    const d=Math.hypot(p.x-seaBoat.position.x*1.55,p.z-seaBoat.position.z*1.55);
+    const d=Math.hypot(p.x-seaBoat.position.x*WORLD_SCALE,p.z-seaBoat.position.z*WORLD_SCALE);
     boatAction.style.display=d<3.65?'block':'none';
     boatAction.textContent='اركب القارب';
   };
@@ -1068,7 +1069,7 @@ function addIslandControls(interactiveSeats=[]){
   const beginJump=()=>{if(!isJumping){isJumping=true;jumpVelocity=5.2;}};
   jump.addEventListener('pointerdown',e=>{e.preventDefault();beginJump();});
   let activePointer=null;
-  const set=e=>{const r=pad.getBoundingClientRect();let x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;const d=Math.hypot(x,y),m=43;if(d>m){x=x/d*m;y=y/d*m;}const strength=Math.min(d/m,1);moveVector={x:(x/m)*strength,z:(-y/m)*strength};moveHeld=strength>0.06;knob.style.transform='translate('+x+'px,'+y+'px)';};
+  const set=e=>{const r=pad.getBoundingClientRect();let x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;const d=Math.hypot(x,y),m=49;if(d>m){x=x/d*m;y=y/d*m;}const strength=Math.min(d/m,1);moveVector={x:(x/m)*strength,z:(-y/m)*strength};moveHeld=strength>0.06;knob.style.transform='translate('+x+'px,'+y+'px)';};
   const reset=()=>{activePointer=null;moveVector={x:0,z:0};moveHeld=false;knob.style.transform='translate(0,0)';};
   pad.addEventListener('pointerdown',e=>{e.preventDefault();activePointer=e.pointerId;try{pad.setPointerCapture(e.pointerId);}catch(_){}set(e);});
   pad.addEventListener('pointermove',e=>{if(e.pointerId===activePointer){e.preventDefault();set(e);}});
@@ -1077,6 +1078,12 @@ function addIslandControls(interactiveSeats=[]){
   pad.addEventListener('pointercancel',finishPointer);
   pad.addEventListener('lostpointercapture',()=>{if(activePointer!==null)reset();});
   run.addEventListener('pointerdown',()=>{runHeld=true;});run.addEventListener('pointerup',()=>{runHeld=false;});run.addEventListener('pointercancel',()=>{runHeld=false;});
+  // Drag on the open right side of the screen to orbit the camera.
+  let cameraPointer=null,lastCameraX=0;
+  host.addEventListener('pointerdown',e=>{if(e.target.closest('button,.mi-explore-pad'))return;const r=host.getBoundingClientRect();if(e.clientX<r.left+r.width*0.52||e.clientY<r.top+70||e.clientY>r.bottom-118)return;cameraPointer=e.pointerId;lastCameraX=e.clientX;try{host.setPointerCapture(e.pointerId);}catch(_){}});
+  host.addEventListener('pointermove',e=>{if(e.pointerId!==cameraPointer)return;const dx=e.clientX-lastCameraX;lastCameraX=e.clientX;cameraYaw-=dx*0.0085;});
+  const endCameraDrag=e=>{if(e.pointerId===cameraPointer)cameraPointer=null;};
+  host.addEventListener('pointerup',endCameraDrag);host.addEventListener('pointercancel',endCameraDrag);
   window.addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(k==='shift'){runHeld=true;return;}if(k===' '){e.preventDefault();beginJump();return;}if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k)){moveHeld=true;moveVector={x:k==='a'||k==='arrowleft'?-1:k==='d'||k==='arrowright'?1:0,z:k==='w'||k==='arrowup'?1:k==='s'||k==='arrowdown'?-1:0};}});
   window.addEventListener('keyup',e=>{if(e.key==='Shift'){runHeld=false;return;}if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(e.key.toLowerCase()))reset();});
 }
@@ -1131,7 +1138,7 @@ export async function initMIWorld(element) {
     host.appendChild(loadingLabel);
 
     worldRoot = new THREE.Group();
-    worldRoot.scale.set(1.55,1.22,1.55);
+    worldRoot.scale.set(WORLD_SCALE,1.22,WORLD_SCALE);
     buildIsland();
     addSeaBoat();
     addBeachBonfire();
@@ -1169,27 +1176,27 @@ export async function initMIWorld(element) {
         const mag=Math.hypot(smoothedMove.x,smoothedMove.z)||1;
         const speed=runHeld?4.0:2.8;
         if(Math.hypot(smoothedMove.x,smoothedMove.z)>0.035){
-          seaBoat.position.x+=smoothedMove.x/mag*speed*delta/1.55;
-          seaBoat.position.z+=smoothedMove.z/mag*speed*delta/1.55;
+          seaBoat.position.x+=smoothedMove.x/mag*speed*delta/WORLD_SCALE;
+          seaBoat.position.z+=smoothedMove.z/mag*speed*delta/WORLD_SCALE;
           seaBoat.rotation.y=Math.atan2(smoothedMove.x,smoothedMove.z);cameraYaw=seaBoat.rotation.y;
         }
-        avatars.forEach((a,i)=>{if(a.root){a.root.position.set((seaBoat.position.x+(i===0?-0.24:0.24))*1.55,(seaBoat.position.y+0.52)*1.22,(seaBoat.position.z-0.05)*1.55);a.root.rotation.y=seaBoat.rotation.y;}});
+        avatars.forEach((a,i)=>{if(a.root){a.root.position.set((seaBoat.position.x+(i===0?-0.24:0.24))*WORLD_SCALE,(seaBoat.position.y+0.52)*1.22,(seaBoat.position.z-0.05)*WORLD_SCALE);a.root.rotation.y=seaBoat.rotation.y;}});
       }
       if(primaryAvatar?.root && !isSeated && !isBoating && Math.hypot(smoothedMove.x,smoothedMove.z)>0.035){
         const root=primaryAvatar.root,mag=Math.hypot(smoothedMove.x,smoothedMove.z)||1;
-        const speed=runHeld?4.0:2.15;
-        const dx=smoothedMove.x/mag*speed*delta;
-        const dz=smoothedMove.z/mag*speed*delta;
+        const speed=runHeld?4.8:2.75;
+        const dx=(smoothedMove.x*Math.cos(cameraYaw)+smoothedMove.z*Math.sin(cameraYaw))/mag*speed*delta;
+        const dz=(smoothedMove.z*Math.cos(cameraYaw)-smoothedMove.x*Math.sin(cameraYaw))/mag*speed*delta;
         const nx=root.position.x+dx,nz=root.position.z+dz;
-        const islandOK=insideVilla?(Math.abs(nx)<4.45&&Math.abs(nz)<3.95):( (nx/1.55/7.25)**2+(nz/1.55/6.25)**2<0.79 );
+        const islandOK=insideVilla?(Math.abs(nx)<4.45&&Math.abs(nz)<3.95):( (nx/WORLD_SCALE/7.25)**2+(nz/WORLD_SCALE/6.25)**2<0.79 );
         let blocked=false;
         if(!insideVilla)for(const c of collisionCircles){
           if(c.type==="villa"){
-            const rx=nx/1.55-c.x/1.55,rz=nz/1.55-c.z/1.55;
+            const rx=nx/WORLD_SCALE-c.x/WORLD_SCALE,rz=nz/WORLD_SCALE-c.z/WORLD_SCALE;
             const lx=rx*Math.cos(c.rotation)-rz*Math.sin(c.rotation);
             const lz=rx*Math.sin(c.rotation)+rz*Math.cos(c.rotation);
             const insideBox=lx>c.minX-0.34&&lx<c.maxX+0.34&&lz>c.minZ-0.34&&lz<c.maxZ+0.34;
-            const oldRx=root.position.x/1.55-c.x/1.55,oldRz=root.position.z/1.55-c.z/1.55;
+            const oldRx=root.position.x/WORLD_SCALE-c.x/WORLD_SCALE,oldRz=root.position.z/WORLD_SCALE-c.z/WORLD_SCALE;
             const oldLx=oldRx*Math.cos(c.rotation)-oldRz*Math.sin(c.rotation);
             const oldLz=oldRx*Math.sin(c.rotation)+oldRz*Math.cos(c.rotation);
             const wasInside=oldLx>c.minX-0.34&&oldLx<c.maxX+0.34&&oldLz>c.minZ-0.34&&oldLz<c.maxZ+0.34;
@@ -1202,9 +1209,9 @@ export async function initMIWorld(element) {
         if(islandOK&&!blocked){
           const sx=nx-root.position.x,sz=nz-root.position.z;
           avatars.forEach(a=>{if(a.root){a.root.position.x+=sx;a.root.position.z+=sz;}});
-          cameraYaw=Math.atan2(smoothedMove.x,smoothedMove.z);
-          const turn=1-Math.exp(-delta*10);
-          root.rotation.y += Math.atan2(Math.sin(cameraYaw-root.rotation.y),Math.cos(cameraYaw-root.rotation.y))*turn;
+          const facing=Math.atan2(dx,dz);
+          const turn=1-Math.exp(-delta*12);
+          root.rotation.y += Math.atan2(Math.sin(facing-root.rotation.y),Math.cos(facing-root.rotation.y))*turn;
           if(primaryAvatar.currentAction && !primaryAvatar.currentAction.getClip().name.toLowerCase().includes("walk"))playClip(primaryAvatar,"Walk");
         }else{
           // Slide along an obstacle instead of allowing the avatar to tunnel through it.
@@ -1213,7 +1220,7 @@ export async function initMIWorld(element) {
       }else if(primaryAvatar?.root && !isSeated && primaryAvatar.currentAction && !primaryAvatar.currentAction.getClip().name.toLowerCase().includes("idle"))playClip(primaryAvatar,"Idle");
       if(primaryAvatar?.root){
         if(isJumping){jumpOffset+=jumpVelocity*delta;jumpVelocity-=13.5*delta;if(jumpOffset<=0){jumpOffset=0;jumpVelocity=0;isJumping=false;}}
-        avatars.forEach(a=>{if(!a.root)return;const gx=a.root.position.x/1.55,gz=a.root.position.z/1.55;const ground=isBoating&&seaBoat?(seaBoat.position.y+0.52)*1.22:(insideVilla?0:terrainHeightAt(gx,gz)*1.22+0.08);a.root.position.y=ground+jumpOffset;});
+        avatars.forEach(a=>{if(!a.root)return;const gx=a.root.position.x/WORLD_SCALE,gz=a.root.position.z/WORLD_SCALE;const ground=isBoating&&seaBoat?(seaBoat.position.y+0.52)*1.22:(insideVilla?0:terrainHeightAt(gx,gz)*1.22+0.08);a.root.position.y=ground+jumpOffset;});
       }
       if (shorelineFoam) {
         const tide = 1 + Math.sin(clock.elapsedTime * 0.48) * 0.012;
@@ -1233,7 +1240,7 @@ export async function initMIWorld(element) {
         positions.needsUpdate = true;
         oceanSurface.geometry.computeVertexNormals();
       }
-      if(primaryAvatar?.root){const p=primaryAvatar.root.position;const distance=insideVilla?4.6:6.2;const b=new THREE.Vector3(p.x-Math.sin(cameraYaw)*distance,p.y+(insideVilla?2.65:3.65),p.z-Math.cos(cameraYaw)*distance);const follow=1-Math.exp(-delta*4.5);camera.position.lerp(b,follow);camera.lookAt(p.x,p.y+1.15,p.z);}else camera.lookAt(0,1.25,0.9);
+      if(primaryAvatar?.root){const p=primaryAvatar.root.position;const distance=insideVilla?5.0:7.8;const b=new THREE.Vector3(p.x-Math.sin(cameraYaw)*distance,p.y+(insideVilla?2.9:4.25),p.z-Math.cos(cameraYaw)*distance);const follow=1-Math.exp(-delta*7.0);camera.position.lerp(b,follow);camera.lookAt(p.x,p.y+1.15,p.z);}else camera.lookAt(0,1.25,0.9);
       renderer.render(scene, camera);
       requestAnimationFrame(render);
     };
