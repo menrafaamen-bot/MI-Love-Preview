@@ -823,6 +823,16 @@ function buildVillaInterior(){
   addBox(3.7,3.1,0.22,wall,-3.15,1.45,4.5);
   addBox(3.7,3.1,0.22,wall,3.15,1.45,4.5);
   addBox(3.0,0.55,0.22,wall,0,2.78,4.5);
+  // Three clearly defined zones with soft rugs and an open central walkway.
+  const rugLiving=new THREE.MeshStandardMaterial({color:"#b49a7c",roughness:1});
+  const rugDining=new THREE.MeshStandardMaterial({color:"#d0b99a",roughness:1});
+  const rugBedroom=new THREE.MeshStandardMaterial({color:"#a88d79",roughness:1});
+  addBox(3.65,0.035,3.35,rugLiving,-2.45,0.015,-0.75);
+  addBox(3.25,0.035,2.75,rugDining,2.55,0.015,1.35);
+  addBox(3.15,0.035,3.15,rugBedroom,2.45,0.018,-2.05);
+  // A low open divider separates the quiet bedroom nook without closing the room.
+  addBox(0.12,1.55,2.9,wood,0.25,0.78,-2.15);
+  addBox(0.2,0.12,3.0,cream,0.25,1.58,-2.15);
   // Living room sofa and low coffee table.
   addBox(3.1,0.55,0.95,sofa,-2.5,0.35,-1.2);
   addBox(3.1,1.0,0.22,sofa,-2.5,0.78,-1.58);
