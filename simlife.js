@@ -104,3 +104,5 @@ export function moveMISim(dx,dz){if(!sim)return;walkTo(sim.position.clone().add(
 export function doMISimAction(kind){interact(kind);}
 export function selectMISim(id){selected=id;document.dispatchEvent(new CustomEvent("mi-sim-select",{detail:{id}}));}
 export function disposeMISim(){if(raf)cancelAnimationFrame(raf);observer?.disconnect();renderer?.dispose();ready=false;}
+
+export function rotateMISim(delta){yaw+=delta*.32;updateCamera();}
