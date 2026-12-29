@@ -75,7 +75,6 @@ function makeRoom(){
  // interactive objects register
  objects=[{name:"الأريكة",mesh:sofa,action:"اجلس",kind:"sit"},{name:"التلفاز",mesh:scene.children.find(o=>o.name==="television"),action:"شاهد التلفاز",kind:"tv"},{name:"طاولة القهوة",mesh:table,action:"تفاعل",kind:"coffee"},{name:"مكتبة الكتب",mesh:scene.children.find(o=>o.name==="bookcase"),action:"اقرأ كتاباً",kind:"read"},{name:"نبات الزينة",mesh:pot,action:"اسقِ النبتة",kind:"plant"},{name:"طاولة الطعام",mesh:scene.children.find(o=>o.name==="dining table"),action:"تناول الطعام",kind:"eat"}];
  obstacles=[{x:0,z:-2.65,r:1.35},{x:-3.7,z:.3,r:.9},{x:4.95,z:-3.75,r:.75},{x:3.8,z:3.25,r:.9}];
- scene.remove(sofa);
  
  makeAvatar();
 }
