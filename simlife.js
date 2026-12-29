@@ -137,14 +137,14 @@ function makeHouseRooms(){
  const replaceWithGLB=async(url,name,x,z,width,removeNames,rotationY=0)=>{
   try{
    const model=await loadRealFurniture(url,name,x,z,width,rotationY);
-   for(const oldName of removeNames){const old=scene.getObjectByName(oldName);if(old)old.parent?.remove(old);}
+   for(const oldName of removeNames){const matches=[];scene.traverse(o=>{if(o.name===oldName)matches.push(o);});for(const old of matches)old.parent?.remove(old);}
    const item=objects.find(o=>o.name===name);
    if(item)item.mesh=model;
    document.dispatchEvent(new CustomEvent("mi-sim-assets",{detail:{furniture:[name]}}));
   }catch(err){console.warn("MI furniture asset unavailable:",name,err);}
  };
  replaceWithGLB("https://mint.gg/free-3d-models/download/double-bed-with-headboard.glb","السرير",-2.6,11.8,3.0,["bed frame","mattress","duvet","bed pillow","headboard"]);
- replaceWithGLB("https://mint.gg/free-3d-models/download/wardrobe.glb","خزانة الملابس",3.75,12.25,2.35,["wardrobe","wardrobe door seam"]);
+ replaceWithGLB("https://mint.gg/free-3d-models/download/bedroom-wardrobe.glb","خزانة الملابس",3.75,12.25,1.35,["wardrobe","wardrobe door seam"]);
  replaceWithGLB("https://mint.gg/free-3d-models/download/wooden-bathroom-vanity.glb","مغسلة الحمّام",1.55,15.1,1.85,["bath vanity","bath basin"]);
  obstacles.push({x:-3.35,z:6.05,r:1.1},{x:1.25,z:6.15,r:.7},{x:2.65,z:8.1,r:1.0},{x:-2.6,z:11.8,r:1.65},{x:3.75,z:12.25,r:1.0},{x:-3.7,z:15.85,r:1.0},{x:1.55,z:15.1,r:.9},{x:4.25,z:16.3,r:.65});
 }
