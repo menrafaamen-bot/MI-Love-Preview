@@ -260,7 +260,9 @@ function buildIsland() {
   for(let i=0;i<520;i++){
     const x=(rand()-0.5)*12.4,z=(rand()-0.5)*10.8;
     const r=Math.sqrt((x/7.8)**2+(z/6.9)**2);
-    if(r>0.78||Math.hypot(x+2.35,z+2.3)<3.0||Math.abs(x)<1.0&&z>0.3&&z<3.6)continue;
+    const villaClear = x>-6.9 && x<2.15 && z>-5.15 && z<1.55;
+    const pathClear = Math.abs(z-(1.72+0.36*(x+2.35)))<0.72 && x>-2.8 && x<3.7;
+    if(r>0.78||villaClear||pathClear||Math.abs(x)<1.0&&z>0.3&&z<3.6)continue;
     dummy.position.set(x,heightAt(x,z)+0.015,z);
     dummy.rotation.set((rand()-0.5)*0.28,rand()*Math.PI*2,(rand()-0.5)*0.5);
     const sc=0.55+rand()*0.8;dummy.scale.set(sc,sc,sc);dummy.updateMatrix();
@@ -451,15 +453,16 @@ function buildIsland() {
   const flowerMat=["#e6c7a1","#d9a8b0","#e8d6a4"].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:0.8}));
   for(let i=0;i<24;i++){
     const a=rand()*Math.PI*2,r=3.8+rand()*1.7,x=Math.cos(a)*r,z=Math.sin(a)*r;
-    if(Math.hypot(x+2.35,z+2.3)<3.1)continue;
+    if((x>-6.9&&x<2.15&&z>-5.15&&z<1.55)|| (x>-2.8&&x<3.7&&Math.abs(z-(1.72+0.36*(x+2.35)))<0.85))continue;
     const stem=new THREE.Mesh(new THREE.CylinderGeometry(0.012,0.02,0.28,5),plantMats[1]);
     stem.position.set(x,heightAt(x,z)+0.14,z);worldRoot.add(stem);
     const bloom=new THREE.Mesh(new THREE.SphereGeometry(0.075,10,8),flowerMat[i%3]);
     bloom.position.set(x,heightAt(x,z)+0.31,z);worldRoot.add(bloom);
   }
 
-  // Curved pale-stone walkway from the villa to a timber sea-view terrace.
-  const pathPoints=[[-1.5,-0.6],[-0.8,0.15],[0.1,0.8],[1.15,1.35],[2.35,2.1],[3.5,2.8]];
+  // Clear, readable estate layout: a single promenade leaves the villa entrance
+  // and leads out to the sea-view terrace without crossing the building.
+  const pathPoints=[[-2.35,1.72],[-1.45,2.08],[-0.45,2.55],[0.65,3.02],[1.72,3.48],[2.65,3.88],[3.45,4.1]];
   const pathVerts=[],pathIdx=[];
   for(let i=0;i<pathPoints.length;i++){
     const [x,z]=pathPoints[i],prev=pathPoints[Math.max(0,i-1)],next=pathPoints[Math.min(pathPoints.length-1,i+1)];
@@ -589,7 +592,7 @@ function buildIsland() {
 
   // Warm path lanterns, sun glow and distant soft clouds.
   const lanternMetal=new THREE.MeshStandardMaterial({color:"#4a5149",metalness:0.55,roughness:0.45});
-  for(const [x,z] of [[-3.8,0.4],[0.8,3.6],[4.7,1.4]]){
+  for(const [x,z] of [[-2.2,1.75],[-0.35,2.6],[1.55,3.45],[3.55,4.0]]){
     const y=heightAt(x,z);
     const pole=new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.05,1.0,10),lanternMetal);pole.position.set(x,y+0.5,z);worldRoot.add(pole);
     const lamp=new THREE.Mesh(new THREE.SphereGeometry(0.16,16,12),new THREE.MeshBasicMaterial({color:"#ffdb9a"}));lamp.position.set(x,y+1.08,z);worldRoot.add(lamp);
