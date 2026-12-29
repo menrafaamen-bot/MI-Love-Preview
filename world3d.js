@@ -624,6 +624,70 @@ function buildIsland() {
 
 
 
+
+function addBeachBonfire(){
+  const fireGroup=new THREE.Group();
+  const stoneMat=new THREE.MeshStandardMaterial({color:"#77736a",roughness:1});
+  const coalMat=new THREE.MeshStandardMaterial({color:"#302923",roughness:1});
+  const logMat=new THREE.MeshStandardMaterial({color:"#68432d",roughness:0.95});
+  const flameOuter=new THREE.MeshStandardMaterial({color:"#ff8b36",emissive:"#ff5a16",emissiveIntensity:1.7,transparent:true,opacity:0.88});
+  const flameInner=new THREE.MeshStandardMaterial({color:"#ffe6a0",emissive:"#ffb33e",emissiveIntensity:2.2,transparent:true,opacity:0.92});
+  const x=0.55,z=6.05,y=terrainHeightAt(x,z)+0.06;
+  fireGroup.position.set(x,y,z);
+  for(let i=0;i<12;i++){
+    const a=i/12*Math.PI*2;
+    const stone=new THREE.Mesh(new THREE.DodecahedronGeometry(0.22+(i%3)*0.025,0),stoneMat);
+    stone.position.set(Math.cos(a)*0.88,0.08,Math.sin(a)*0.72);
+    stone.scale.set(1,0.72,0.9);stone.rotation.y=a;stone.castShadow=true;fireGroup.add(stone);
+  }
+  for(const [rz,ry] of [[0.2,0.1],[-0.2,-0.1],[0.55,0.7]]){
+    const log=new THREE.Mesh(new THREE.CylinderGeometry(0.11,0.13,1.45,9),logMat);
+    log.rotation.z=Math.PI/2+rz;log.rotation.y=ry;log.position.set(0,0.2,0);log.castShadow=true;fireGroup.add(log);
+  }
+  const outer=new THREE.Mesh(new THREE.ConeGeometry(0.43,1.35,9),flameOuter);
+  outer.position.set(0,0.92,0);outer.scale.set(0.82,1.1,0.82);fireGroup.add(outer);
+  const inner=new THREE.Mesh(new THREE.ConeGeometry(0.23,0.86,9),flameInner);
+  inner.position.set(0.02,0.72,0.01);fireGroup.add(inner);
+  const coal=new THREE.Mesh(new THREE.SphereGeometry(0.48,14,9),coalMat);
+  coal.position.y=0.22;coal.scale.y=0.28;fireGroup.add(coal);
+  const glow=new THREE.PointLight(0xff8738,1.7,8,2);
+  glow.position.set(0,1.0,0);fireGroup.add(glow);
+  worldRoot.add(fireGroup);
+  collisionCircles.push({x:x*1.55,z:z*1.55,r:1.05});
+
+  // Two relaxed beach loungers face the fire without blocking the jetty.
+  const makeLounge=(lx,lz,rot)=>{
+    const g=new THREE.Group();
+    const timber=new THREE.MeshStandardMaterial({color:"#76513d",roughness:0.88});
+    const cushion=new THREE.MeshStandardMaterial({color:"#e6d8c5",roughness:0.95});
+    const base=terrainHeightAt(lx,lz)+0.07;
+    const seat=new THREE.Mesh(new THREE.BoxGeometry(0.9,0.14,1.35),cushion);
+    seat.position.set(0,0.28,0.08);g.add(seat);
+    const back=new THREE.Mesh(new THREE.BoxGeometry(0.9,0.13,0.72),cushion);
+    back.position.set(0,0.58,-0.48);back.rotation.x=-0.25;g.add(back);
+    const frame=new THREE.Mesh(new THREE.BoxGeometry(1.02,0.1,1.48),timber);
+    frame.position.y=0.16;g.add(frame);
+    for(const px of [-0.38,0.38])for(const pz of [-0.48,0.52]){
+      const leg=new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.045,0.3,7),timber);
+      leg.position.set(px,0.0,pz);g.add(leg);
+    }
+    g.position.set(lx,base,lz);g.rotation.y=rot;g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+    worldRoot.add(g);
+    collisionCircles.push({x:lx*1.55,z:lz*1.55,r:0.82});
+  };
+  makeLounge(-1.35,6.05,-0.62);
+  makeLounge(2.35,6.0,0.62);
+
+  // Low warm path lights mark the cozy cove after sunset.
+  const pathLightMat=new THREE.MeshStandardMaterial({color:"#d8b889",emissive:"#ffb75e",emissiveIntensity:0.45});
+  for(const [lx,lz] of [[-2.15,5.65],[3.05,5.5]]){
+    const lamp=new THREE.Mesh(new THREE.SphereGeometry(0.13,12,8),pathLightMat);
+    lamp.position.set(lx,terrainHeightAt(lx,lz)+0.36,lz);worldRoot.add(lamp);
+    const light=new THREE.PointLight(0xffb66d,0.38,3);light.position.copy(lamp.position);worldRoot.add(light);
+  }
+}
+
+
 function addSeaBoat(){
   const boat=new THREE.Group();
   const hullMat=new THREE.MeshStandardMaterial({color:"#6b4936",roughness:0.72});
@@ -993,6 +1057,7 @@ export async function initMIWorld(element) {
     worldRoot.scale.set(1.55,1.22,1.55);
     buildIsland();
     addSeaBoat();
+    addBeachBonfire();
     const interactiveSeats=addInteractiveBeachSeats();
     scene.add(worldRoot);
     clock = new THREE.Clock();
