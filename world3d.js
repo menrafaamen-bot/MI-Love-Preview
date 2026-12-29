@@ -29,6 +29,7 @@ let isJumping = false;
 let isSeated = false;
 let seaBoat = null;
 let isBoating = false;
+let miFireflies = [];
 let cameraYaw = 0;
 let smoothedMove = {x:0,z:0};
 const collisionCircles = [];
@@ -655,7 +656,7 @@ function addWaterfallTrail(){
     fireflyLights.push({dot,light,phase:i*0.8,base:y});
   }
   // Gentle floating fireflies make the secluded lagoon feel alive at dusk.
-  window.__miFireflies=fireflyLights;
+  miFireflies=fireflyLights;
 }
 
 
@@ -1132,9 +1133,9 @@ export async function initMIWorld(element) {
     const render = () => {
       if (!initialized) return;
       const delta = Math.min(clock.getDelta(), 0.05);
-      if(window.__miFireflies){
+      if(miFireflies.length){
         const t=clock.elapsedTime;
-        window.__miFireflies.forEach((f)=>{
+        miFireflies.forEach((f)=>{
           const bob=Math.sin(t*1.45+f.phase)*0.18;
           f.dot.position.y=f.base+bob;
           f.light.position.y=f.base+bob;
