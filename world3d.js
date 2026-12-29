@@ -269,6 +269,60 @@ function buildIsland() {
   shorelineFoam=new THREE.Mesh(new THREE.TorusGeometry(7.15,0.12,5,128),foamMat);
   shorelineFoam.rotation.x=Math.PI/2;shorelineFoam.scale.set(1,0.88,1);shorelineFoam.position.y=-0.39;scene.add(shorelineFoam);
 
+  // Signature limestone sea arch and sculpted headland: a landmark that gives MI island its own identity.
+  const cliffLight=new THREE.MeshStandardMaterial({color:"#9a8b72",roughness:0.96});
+  const cliffShade=new THREE.MeshStandardMaterial({color:"#655f55",roughness:1});
+  const cliffSun=new THREE.MeshStandardMaterial({color:"#c4ad8a",roughness:0.98});
+  function cliffRock(x,y,z,sx,sy,sz,mat=cliffLight,rot=0){
+    const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(1,2),mat);
+    rock.position.set(x,y,z);rock.scale.set(sx,sy,sz);rock.rotation.y=rot;
+    rock.castShadow=true;rock.receiveShadow=true;scene.add(rock);return rock;
+  }
+  // A stepped rocky ridge rises behind the villa, with varied strata and broken edges.
+  for(let i=0;i<13;i++){
+    const x=-5.9+i*0.92;
+    const z=-5.35+(i%3)*0.18;
+    const base=heightAt(x,z);
+    const h=1.25+(i%4)*0.34;
+    cliffRock(x,base+h*0.42,z,0.62+(i%3)*0.13,h,0.72,
+      i%4===0?cliffShade:(i%3===0?cliffSun:cliffLight),(i%5)*0.31);
+    if(i%2===0) cliffRock(x+0.18,base+h+0.12,z+0.08,0.38,0.48,0.46,cliffSun,i*0.2);
+  }
+  // Natural sea arch at the eastern edge, framed against open water.
+  cliffRock(6.75,0.78,-1.72,0.66,1.48,0.78,cliffShade,0.25);
+  cliffRock(7.72,0.92,-1.72,0.62,1.72,0.76,cliffLight,-0.2);
+  const archCurve=new THREE.CatmullRomCurve3([
+    new THREE.Vector3(6.55,1.75,-1.72),
+    new THREE.Vector3(6.75,2.55,-1.72),
+    new THREE.Vector3(7.18,2.88,-1.72),
+    new THREE.Vector3(7.62,2.55,-1.72),
+    new THREE.Vector3(7.88,1.95,-1.72)
+  ]);
+  const seaArch=new THREE.Mesh(new THREE.TubeGeometry(archCurve,36,0.34,10,false),cliffSun);
+  seaArch.castShadow=true;seaArch.receiveShadow=true;scene.add(seaArch);
+  // Broken boulders and a pale rock shelf continue the coastline around the arch.
+  for(let i=0;i<9;i++){
+    const a=-0.52+i*0.105;
+    const x=7.45+Math.cos(a)*0.92,z=-1.72+Math.sin(a)*1.55;
+    cliffRock(x,-0.04+(i%3)*0.12,z,0.38+(i%2)*0.18,0.42+(i%3)*0.16,0.48,
+      i%3===0?cliffShade:cliffLight,i*0.41);
+  }
+  // A small timber lookout tucked beside the headland.
+  const lookout=new THREE.Group();
+  lookout.position.set(4.95,heightAt(4.95,-3.55)+0.32,-3.55);
+  const lookoutWood=new THREE.MeshStandardMaterial({color:"#74543b",roughness:0.88});
+  const lookoutStone=new THREE.MeshStandardMaterial({color:"#d5c4a4",roughness:1});
+  const lookoutFloor=new THREE.Mesh(new THREE.CylinderGeometry(1.18,1.28,0.16,8),lookoutWood);
+  lookout.add(lookoutFloor);
+  for(let i=0;i<8;i++){
+    const a=i*Math.PI/4;
+    const post=new THREE.Mesh(new THREE.CylinderGeometry(0.045,0.055,1.65,8),lookoutWood);
+    post.position.set(Math.cos(a)*0.92,0.86,Math.sin(a)*0.92);lookout.add(post);
+  }
+  const lookoutRoof=new THREE.Mesh(new THREE.ConeGeometry(1.48,0.72,8),lookoutStone);
+  lookoutRoof.position.y=1.92;lookout.add(lookoutRoof);
+  scene.add(lookout);
+
   // MI villa fallback: a larger Mediterranean courtyard residence with a real pool.
   // The licensed detailed GLB is loaded below; this self-contained build remains visible if it fails.
   const villa=new THREE.Group();
