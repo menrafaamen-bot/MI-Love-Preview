@@ -17,6 +17,10 @@ let clock;
 let oceanSurface = null;
 let oceanBasePositions = null;
 let shorelineFoam = null;
+let worldRoot = null;
+let moveVector = {x:0,z:0};
+let moveHeld = false;
+let cameraYaw = 0;
 const loader = new GLTFLoader();
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 
@@ -113,7 +117,7 @@ function addTree(x, z, shade, scale = 1, variant = 0) {
   trunk.position.set(x, 0.68 * scale, z);
   trunk.scale.setScalar(scale);
   trunk.rotation.z = (variant % 2 ? 1 : -1) * 0.055;
-  scene.add(trunk);
+  worldRoot.add(trunk);
 
   const foliage = new THREE.MeshStandardMaterial({ color: shade, roughness: 0.94 });
   const light = new THREE.MeshStandardMaterial({ color: variant % 2 ? "#6f9b69" : "#78a36f", roughness: 1 });
@@ -130,7 +134,7 @@ function addTree(x, z, shade, scale = 1, variant = 0) {
   }
   crown.position.set(x, 0, z);
   crown.scale.setScalar(scale);
-  scene.add(crown);
+  worldRoot.add(crown);
 }
 
 function addBush(x, z, scale = 1) {
@@ -143,16 +147,16 @@ function addBush(x, z, scale = 1) {
   }
   group.position.set(x, 0.03, z);
   group.scale.setScalar(scale);
-  scene.add(group);
+  worldRoot.add(group);
 }
 
 function addFlower(x, z, color) {
   const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.018, 0.22, 5), new THREE.MeshStandardMaterial({ color: "#47764a" }));
   stem.position.set(x, 0.12, z);
-  scene.add(stem);
+  worldRoot.add(stem);
   const bloom = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 7), new THREE.MeshStandardMaterial({ color, roughness: 0.65 }));
   bloom.position.set(x, 0.25, z);
-  scene.add(bloom);
+  worldRoot.add(bloom);
 }
 
 function terrainHeightAt(x,z){
@@ -168,22 +172,22 @@ function buildIsland() {
   // MI Mediterranean Cove — a complete self-contained scene, no external asset fetches.
   scene.background = new THREE.Color("#a9d0dc");
   scene.fog = new THREE.FogExp2("#a9d0dc", 0.0085);
-  scene.add(new THREE.HemisphereLight(0xe8f5f7, 0x74634f, 1.55));
+  worldRoot.add(new THREE.HemisphereLight(0xe8f5f7, 0x74634f, 1.55));
   const sun = new THREE.DirectionalLight(0xffe6c7, 2.35);
-  sun.position.set(-10, 18, 9); scene.add(sun);
+  sun.position.set(-10, 18, 9); worldRoot.add(sun);
   sun.castShadow = true;
   sun.shadow.mapSize.set(1024,1024);
   sun.shadow.camera.left=-14;sun.shadow.camera.right=14;
   sun.shadow.camera.top=14;sun.shadow.camera.bottom=-14;
   const fill = new THREE.DirectionalLight(0xb8dce8, 0.65);
-  fill.position.set(9, 8, -12); scene.add(fill);
+  fill.position.set(9, 8, -12); worldRoot.add(fill);
 
   const oceanGeometry = new THREE.PlaneGeometry(220,220,32,32);
   oceanSurface = new THREE.Mesh(
     oceanGeometry,
     new THREE.MeshPhysicalMaterial({color:"#287e91",roughness:0.19,metalness:0.08,clearcoat:0.8,clearcoatRoughness:0.15})
   );
-  oceanSurface.rotation.x=-Math.PI/2;oceanSurface.position.y=-0.62;scene.add(oceanSurface);
+  oceanSurface.rotation.x=-Math.PI/2;oceanSurface.position.y=-0.62;worldRoot.add(oceanSurface);
   oceanBasePositions = new Float32Array(oceanGeometry.attributes.position.array);
 
   const randSeed=(n)=>{let x=(n*1664525+1013904223)>>>0;return ()=>{x=(x*1664525+1013904223)>>>0;return x/4294967296}};
@@ -217,7 +221,7 @@ function buildIsland() {
   terrainGeo.setAttribute("color",new THREE.Float32BufferAttribute(cols,3));
   terrainGeo.setIndex(idx);terrainGeo.computeVertexNormals();
   const terrain=new THREE.Mesh(terrainGeo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.98}));
-  terrain.receiveShadow=true;scene.add(terrain);
+  terrain.receiveShadow=true;worldRoot.add(terrain);
 
   // Layered coastal rock shelves break up the waterline.
   for(let i=0;i<42;i++){
@@ -227,7 +231,7 @@ function buildIsland() {
     rock.position.set(x,-0.08+rand()*0.16,z);
     rock.scale.set(1.25+rand()*0.55,0.55+rand()*0.35,0.9+rand()*0.4);
     rock.rotation.set(rand()*0.3,rand()*Math.PI,rand()*0.25);
-    scene.add(rock);
+    worldRoot.add(rock);
   }
 
   // Fine beach sand texture, generated locally on canvas.
@@ -258,16 +262,16 @@ function buildIsland() {
     const sc=0.55+rand()*0.8;dummy.scale.set(sc,sc,sc);dummy.updateMatrix();
     grassInstances.setMatrixAt(grassCount++,dummy.matrix);
   }
-  grassInstances.count=grassCount;scene.add(grassInstances);
+  grassInstances.count=grassCount;worldRoot.add(grassInstances);
   const pebbleMats=["#c9b99b","#a99d89","#d8c9ad"].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:1}));
   for(let i=0;i<90;i++){
     const a=rand()*Math.PI*2,r=6.3+rand()*1.0,x=Math.cos(a)*r,z=Math.sin(a)*r*0.88;
     const pebble=new THREE.Mesh(new THREE.DodecahedronGeometry(0.11+rand()*0.13,0),pebbleMats[i%3]);
-    pebble.position.set(x,-0.12+rand()*0.12,z);pebble.scale.y=0.55;pebble.rotation.y=rand()*Math.PI;scene.add(pebble);
+    pebble.position.set(x,-0.12+rand()*0.12,z);pebble.scale.y=0.55;pebble.rotation.y=rand()*Math.PI;worldRoot.add(pebble);
   }
   const foamMat=new THREE.MeshBasicMaterial({color:"#d9f0e8",transparent:true,opacity:0.32,side:THREE.DoubleSide});
   shorelineFoam=new THREE.Mesh(new THREE.TorusGeometry(7.15,0.12,5,128),foamMat);
-  shorelineFoam.rotation.x=Math.PI/2;shorelineFoam.scale.set(1,0.88,1);shorelineFoam.position.y=-0.39;scene.add(shorelineFoam);
+  shorelineFoam.rotation.x=Math.PI/2;shorelineFoam.scale.set(1,0.88,1);shorelineFoam.position.y=-0.39;worldRoot.add(shorelineFoam);
 
   // Signature limestone sea arch and sculpted headland: a landmark that gives MI island its own identity.
   const cliffLight=new THREE.MeshStandardMaterial({color:"#9a8b72",roughness:0.96});
@@ -276,7 +280,7 @@ function buildIsland() {
   function cliffRock(x,y,z,sx,sy,sz,mat=cliffLight,rot=0){
     const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(1,2),mat);
     rock.position.set(x,y,z);rock.scale.set(sx,sy,sz);rock.rotation.y=rot;
-    rock.castShadow=true;rock.receiveShadow=true;scene.add(rock);return rock;
+    rock.castShadow=true;rock.receiveShadow=true;worldRoot.add(rock);return rock;
   }
   // A stepped rocky ridge rises behind the villa, with varied strata and broken edges.
   for(let i=0;i<13;i++){
@@ -299,7 +303,7 @@ function buildIsland() {
     new THREE.Vector3(7.88,1.95,-1.72)
   ]);
   const seaArch=new THREE.Mesh(new THREE.TubeGeometry(archCurve,36,0.34,10,false),cliffSun);
-  seaArch.castShadow=true;seaArch.receiveShadow=true;scene.add(seaArch);
+  seaArch.castShadow=true;seaArch.receiveShadow=true;worldRoot.add(seaArch);
   // Broken boulders and a pale rock shelf continue the coastline around the arch.
   for(let i=0;i<9;i++){
     const a=-0.52+i*0.105;
@@ -321,7 +325,7 @@ function buildIsland() {
   }
   const lookoutRoof=new THREE.Mesh(new THREE.ConeGeometry(1.48,0.72,8),lookoutStone);
   lookoutRoof.position.y=1.92;lookout.add(lookoutRoof);
-  scene.add(lookout);
+  worldRoot.add(lookout);
 
   // MI villa fallback: a larger Mediterranean courtyard residence with a real pool.
   // The licensed detailed GLB is loaded below; this self-contained build remains visible if it fails.
@@ -397,7 +401,7 @@ function buildIsland() {
   }
   villa.position.set(-2.35,heightAt(-2.35,-2.3)+0.05,-2.3);
   villa.rotation.y=-0.18;
-  scene.add(villa);
+  worldRoot.add(villa);
 
   // Mediterranean cypress and olive trees with layered leaf clusters.
   const bark=new THREE.MeshStandardMaterial({color:"#66503a",roughness:1});
@@ -412,7 +416,7 @@ function buildIsland() {
       crown.position.set(Math.cos(a)*r,1.85+(j%6)*0.18,Math.sin(a)*r);
       crown.scale.set(1.2,0.78,0.9);g.add(crown);
     }
-    scene.add(g);
+    worldRoot.add(g);
   }
   function cypress(x,z,scale=1){
     const g=new THREE.Group();g.position.set(x,heightAt(x,z),z);g.scale.setScalar(scale);
@@ -421,7 +425,7 @@ function buildIsland() {
       const crown=new THREE.Mesh(new THREE.ConeGeometry(0.92-i*0.12,1.65,12),leaves[(i+1)%leaves.length]);
       crown.position.y=2.05+i*0.31;g.add(crown);
     }
-    scene.add(g);
+    worldRoot.add(g);
   }
   olive(5.3,2.4,1.1,1);olive(-5.2,2.6,0.9,3);olive(4.8,-4.3,0.85,2);
   cypress(-5.0,-3.7,1.12);cypress(5.5,-2.5,0.94);cypress(2.5,5.0,0.8);
@@ -437,7 +441,7 @@ function buildIsland() {
       const geom=new THREE.TubeGeometry(curve,10,0.055,5,false);
       g.add(new THREE.Mesh(geom,plantMats[i%3]));
     }
-    scene.add(g);
+    worldRoot.add(g);
   }
   for(const p of [[-4.4,-1.1,1],[4.2,0.2,0.85],[-1.5,5.1,0.8],[3.8,-5.1,0.75],[0.2,-5.4,0.9]])agave(...p);
   const flowerMat=["#e6c7a1","#d9a8b0","#e8d6a4"].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:0.8}));
@@ -445,9 +449,9 @@ function buildIsland() {
     const a=rand()*Math.PI*2,r=3.8+rand()*1.7,x=Math.cos(a)*r,z=Math.sin(a)*r;
     if(Math.hypot(x+2.35,z+2.3)<3.1)continue;
     const stem=new THREE.Mesh(new THREE.CylinderGeometry(0.012,0.02,0.28,5),plantMats[1]);
-    stem.position.set(x,heightAt(x,z)+0.14,z);scene.add(stem);
+    stem.position.set(x,heightAt(x,z)+0.14,z);worldRoot.add(stem);
     const bloom=new THREE.Mesh(new THREE.SphereGeometry(0.075,10,8),flowerMat[i%3]);
-    bloom.position.set(x,heightAt(x,z)+0.31,z);scene.add(bloom);
+    bloom.position.set(x,heightAt(x,z)+0.31,z);worldRoot.add(bloom);
   }
 
   // Curved pale-stone walkway from the villa to a timber sea-view terrace.
@@ -460,7 +464,7 @@ function buildIsland() {
     if(i<pathPoints.length-1){const a=i*2;pathIdx.push(a,a+1,a+2,a+1,a+3,a+2)}
   }
   const pg=new THREE.BufferGeometry();pg.setAttribute("position",new THREE.Float32BufferAttribute(pathVerts,3));pg.setIndex(pathIdx);pg.computeVertexNormals();
-  scene.add(new THREE.Mesh(pg,new THREE.MeshStandardMaterial({color:"#c6b08b",roughness:1,side:THREE.DoubleSide})));
+  worldRoot.add(new THREE.Mesh(pg,new THREE.MeshStandardMaterial({color:"#c6b08b",roughness:1,side:THREE.DoubleSide})));
 
   const deck=new THREE.Group();deck.position.set(3.45,heightAt(3.45,4.1)+0.15,4.1);
   const deckWood=new THREE.MeshStandardMaterial({color:"#79583e",roughness:0.86});
@@ -496,7 +500,7 @@ function buildIsland() {
   tableStem.position.set(0,0.16,0.82);deck.add(tableStem);
   const ceramic=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.07,0.2,12),new THREE.MeshStandardMaterial({color:"#d7e0d8",roughness:0.45}));
   ceramic.position.set(0,0.5,0.82);deck.add(ceramic);
-  scene.add(deck);
+  worldRoot.add(deck);
 
   // Coastal palms add a recognisable Mediterranean-island silhouette without crowding the villa.
   const palmBark=new THREE.MeshStandardMaterial({color:"#806044",roughness:0.95});
@@ -531,7 +535,7 @@ function buildIsland() {
       const coconut=new THREE.Mesh(new THREE.SphereGeometry(0.11,10,8),new THREE.MeshStandardMaterial({color:"#786044",roughness:1}));
       const a=seed+i*2.1;coconut.position.set(crown.x+Math.cos(a)*0.22,crown.y-0.18,crown.z+Math.sin(a)*0.22);g.add(coconut);
     }
-    scene.add(g);
+    worldRoot.add(g);
   }
   palm(-5.85,-0.45,0.92,0.2);
   palm(5.75,3.7,0.86,1.1);
@@ -543,7 +547,7 @@ function buildIsland() {
     const x=4.05+i*0.28,z=3.05+i*0.42;
     const step=new THREE.Mesh(new THREE.BoxGeometry(0.92,0.11,0.48),new THREE.MeshStandardMaterial({color:i%2?"#c8b89c":"#d8c9ae",roughness:1}));
     step.position.set(x,heightAt(x,z)+0.07-i*0.035,z);
-    step.rotation.y=-0.35;step.castShadow=true;step.receiveShadow=true;scene.add(step);
+    step.rotation.y=-0.35;step.castShadow=true;step.receiveShadow=true;worldRoot.add(step);
   }
 
   // MI beach umbrella and towel detail — placed on the open southern sand.
@@ -553,19 +557,19 @@ function buildIsland() {
   {
     const x=-2.35,z=5.35,y=heightAt(-2.35,5.35)+0.035;
     const pole=new THREE.Mesh(new THREE.CylinderGeometry(0.045,0.055,2.05,10),umbrellaPoleMat);
-    pole.position.set(x,y+1.02,z);pole.castShadow=true;scene.add(pole);
+    pole.position.set(x,y+1.02,z);pole.castShadow=true;worldRoot.add(pole);
     const canopy=new THREE.Mesh(new THREE.SphereGeometry(1.12,28,14,0,Math.PI*2,0,Math.PI/2),umbrellaCanopyMat);
-    canopy.position.set(x,y+2.0,z);canopy.scale.y=0.48;canopy.castShadow=true;scene.add(canopy);
+    canopy.position.set(x,y+2.0,z);canopy.scale.y=0.48;canopy.castShadow=true;worldRoot.add(canopy);
     const trim=new THREE.Mesh(new THREE.TorusGeometry(1.105,0.035,6,32),umbrellaTrimMat);
-    trim.rotation.x=Math.PI/2;trim.position.set(x,y+2.0,z);trim.scale.set(1,0.48,1);scene.add(trim);
+    trim.rotation.x=Math.PI/2;trim.position.set(x,y+2.0,z);trim.scale.set(1,0.48,1);worldRoot.add(trim);
     const towelMat=new THREE.MeshStandardMaterial({color:"#a9c4bd",roughness:0.98});
     const towel=new THREE.Mesh(new THREE.BoxGeometry(1.05,0.035,1.75),towelMat);
-    towel.position.set(-4.05,heightAt(-4.05,4.35)+0.045,4.35);towel.rotation.y=-0.24;scene.add(towel);
+    towel.position.set(-4.05,heightAt(-4.05,4.35)+0.045,4.35);towel.rotation.y=-0.24;worldRoot.add(towel);
     const towelStripeMat=new THREE.MeshStandardMaterial({color:"#f1e6d2",roughness:0.98});
     for(let i=0;i<3;i++){
       const stripe=new THREE.Mesh(new THREE.BoxGeometry(1.06,0.012,0.075),towelStripeMat);
       stripe.position.set(-4.05,heightAt(-4.05,4.35)+0.069,3.78+i*0.52);
-      stripe.rotation.y=-0.24;scene.add(stripe);
+      stripe.rotation.y=-0.24;worldRoot.add(stripe);
     }
   }
   // Small rounded shells and pebbles scattered along the accessible beach edge.
@@ -576,24 +580,24 @@ function buildIsland() {
     const z=Math.sin(a)*(5.95+(i%4)*0.13);
     const shell=new THREE.Mesh(new THREE.SphereGeometry(0.095+(i%3)*0.018,10,7),shellMats[i%3]);
     shell.position.set(x,heightAt(x,z)+0.055,z);
-    shell.scale.set(1.25,0.52,0.78);shell.rotation.y=i*0.73;scene.add(shell);
+    shell.scale.set(1.25,0.52,0.78);shell.rotation.y=i*0.73;worldRoot.add(shell);
   }
 
   // Warm path lanterns, sun glow and distant soft clouds.
   const lanternMetal=new THREE.MeshStandardMaterial({color:"#4a5149",metalness:0.55,roughness:0.45});
   for(const [x,z] of [[-3.8,0.4],[0.8,3.6],[4.7,1.4]]){
     const y=heightAt(x,z);
-    const pole=new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.05,1.0,10),lanternMetal);pole.position.set(x,y+0.5,z);scene.add(pole);
-    const lamp=new THREE.Mesh(new THREE.SphereGeometry(0.16,16,12),new THREE.MeshBasicMaterial({color:"#ffdb9a"}));lamp.position.set(x,y+1.08,z);scene.add(lamp);
-    const glow=new THREE.PointLight(0xffc982,0.28,3);glow.position.copy(lamp.position);scene.add(glow);
+    const pole=new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.05,1.0,10),lanternMetal);pole.position.set(x,y+0.5,z);worldRoot.add(pole);
+    const lamp=new THREE.Mesh(new THREE.SphereGeometry(0.16,16,12),new THREE.MeshBasicMaterial({color:"#ffdb9a"}));lamp.position.set(x,y+1.08,z);worldRoot.add(lamp);
+    const glow=new THREE.PointLight(0xffc982,0.28,3);glow.position.copy(lamp.position);worldRoot.add(glow);
   }
   const sunDisc=new THREE.Mesh(new THREE.SphereGeometry(1.0,24,18),new THREE.MeshBasicMaterial({color:"#ffe3b4"}));
-  sunDisc.position.set(-15,13,-28);scene.add(sunDisc);
+  sunDisc.position.set(-15,13,-28);worldRoot.add(sunDisc);
   const cloudMat=new THREE.MeshStandardMaterial({color:"#f1f5f3",roughness:1});
   for(const [x,y,z] of [[-13,10,-17],[7,12,-23],[17,9,-12]]){
     const cloud=new THREE.Group();
     for(let j=0;j<5;j++){const puff=new THREE.Mesh(new THREE.SphereGeometry(0.85+(j%2)*0.2,14,10),cloudMat);puff.position.set(j*0.8,Math.sin(j*1.7)*0.18,Math.cos(j)*0.2);puff.scale.y=0.48;cloud.add(puff)}
-    cloud.position.set(x,y,z);cloud.scale.setScalar(0.8);scene.add(cloud);
+    cloud.position.set(x,y,z);cloud.scale.setScalar(0.8);worldRoot.add(cloud);
   }
 }
 
@@ -646,7 +650,7 @@ async function loadPartner(url, label, x, color) {
     makeMaterialCopies(root);
     fitModel(root);
     // Keep both partners in the open foreground, clear of the villa and pergola.
-    root.position.set(x * 1.18, terrainHeightAt(x * 1.18, 5.05) + 0.08, 5.05);
+    root.position.set(x*1.18,(terrainHeightAt(x*1.18,5.05)+0.08)*1.22,5.05*1.55);
     root.rotation.y = x < 0 ? -0.12 : 0.12;
     root.traverse((node) => {
       if (node.isMesh) {
@@ -677,12 +681,28 @@ async function loadPartner(url, label, x, color) {
       loadingLabel.style.lineHeight = "1.5";
     }
     const fallback = makeFallback(color);
-    fallback.position.set(x * 1.18, terrainHeightAt(x * 1.18, 5.05) + 0.08, 5.05);
+    fallback.position.set(x*1.18,(terrainHeightAt(x*1.18,5.05)+0.08)*1.22,5.05*1.55);
     scene.add(fallback);
     const entry = { root: fallback, mixer: null, clips: [], currentAction: null, label, fallback: true };
     avatars.push(entry);
     return entry;
   }
+}
+
+function addIslandControls(){
+  if(!host||host.querySelector('.mi-explore-pad'))return;
+  const pad=document.createElement('div');pad.className='mi-explore-pad';
+  Object.assign(pad.style,{position:'absolute',left:'18px',bottom:'18px',width:'116px',height:'116px',borderRadius:'50%',background:'#183b4bcc',border:'2px solid #e8f4e5aa',zIndex:'6',touchAction:'none'});
+  const knob=document.createElement('div');Object.assign(knob.style,{position:'absolute',left:'33px',top:'33px',width:'46px',height:'46px',borderRadius:'50%',background:'#f3ead8dd',border:'2px solid white'});pad.append(knob);
+  const tip=document.createElement('div');tip.textContent='اسحب للتحرك في الجزيرة';Object.assign(tip.style,{position:'absolute',left:'50%',bottom:'140px',transform:'translateX(-50%)',whiteSpace:'nowrap',background:'#142b2acc',color:'white',padding:'6px 10px',borderRadius:'16px',fontSize:'11px'});
+  const run=document.createElement('button');run.textContent='ركض';Object.assign(run.style,{position:'absolute',right:'22px',bottom:'28px',width:'62px',height:'62px',borderRadius:'50%',background:'#183b4bcc',border:'2px solid white',color:'white',zIndex:'6',touchAction:'none'});
+  host.append(tip,pad,run);
+  const set=e=>{const r=pad.getBoundingClientRect();let x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;const d=Math.hypot(x,y),m=35;if(d>m){x=x/d*m;y=y/d*m;}moveVector={x:x/m,z:-y/m};moveHeld=d>5;knob.style.transform='translate('+x+'px,'+y+'px)';};
+  const reset=()=>{moveVector={x:0,z:0};moveHeld=false;knob.style.transform='translate(0,0)';};
+  pad.addEventListener('pointerdown',e=>{pad.setPointerCapture(e.pointerId);set(e);});pad.addEventListener('pointermove',e=>{if(e.buttons)set(e);});pad.addEventListener('pointerup',reset);pad.addEventListener('pointercancel',reset);
+  run.addEventListener('pointerdown',()=>{runHeld=true;});run.addEventListener('pointerup',()=>{runHeld=false;});run.addEventListener('pointercancel',()=>{runHeld=false;});
+  window.addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k)){moveHeld=true;moveVector={x:k==='a'||k==='arrowleft'?-1:k==='d'||k==='arrowright'?1:0,z:k==='w'||k==='arrowup'?1:k==='s'||k==='arrowdown'?-1:0};}});
+  window.addEventListener('keyup',reset);
 }
 
 export async function initMIWorld(element) {
@@ -692,7 +712,7 @@ export async function initMIWorld(element) {
   try {
     scene = new THREE.Scene();
     camera = new THREE.PerspectiveCamera(42, host.clientWidth / Math.max(host.clientHeight, 1), 0.1, 100);
-    camera.position.set(7.4, 7.2, 12.8);
+    camera.position.set(0,7.5,-9);
     renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: "low-power" });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
     renderer.setSize(host.clientWidth, host.clientHeight);
@@ -713,7 +733,10 @@ export async function initMIWorld(element) {
     host.style.position = "relative";
     host.appendChild(loadingLabel);
 
+    worldRoot = new THREE.Group();
+    worldRoot.scale.set(1.55,1.22,1.55);
     buildIsland();
+    scene.add(worldRoot);
     clock = new THREE.Clock();
     initialized = true;
 
@@ -721,6 +744,17 @@ export async function initMIWorld(element) {
       if (!initialized) return;
       const delta = Math.min(clock.getDelta(), 0.05);
       mixers.forEach((mixer) => mixer.update(delta));
+      if(primaryAvatar?.root && moveHeld){
+        const root=primaryAvatar.root,mag=Math.hypot(moveVector.x,moveVector.z)||1;
+        const dx=moveVector.x/mag*2.5*delta,dz=moveVector.z/mag*2.5*delta;
+        const nx=root.position.x+dx,nz=root.position.z+dz;
+        if((nx/1.55/7.25)**2+(nz/1.55/6.25)**2<0.88){
+          const sx=nx-root.position.x,sz=nz-root.position.z;
+          avatars.forEach(a=>{if(a.root){a.root.position.x+=sx;a.root.position.z+=sz;}});
+          cameraYaw=Math.atan2(moveVector.x,moveVector.z);root.rotation.y=cameraYaw;
+          if(primaryAvatar.currentAction && !primaryAvatar.currentAction.getClip().name.toLowerCase().includes("walk"))playClip(primaryAvatar,"Walk");
+        }
+      }else if(primaryAvatar?.root && primaryAvatar.currentAction && !primaryAvatar.currentAction.getClip().name.toLowerCase().includes("idle"))playClip(primaryAvatar,"Idle");
       if (shorelineFoam) {
         const tide = 1 + Math.sin(clock.elapsedTime * 0.48) * 0.012;
         shorelineFoam.scale.set(tide, 0.88 * tide, tide);
@@ -739,7 +773,7 @@ export async function initMIWorld(element) {
         positions.needsUpdate = true;
         oceanSurface.geometry.computeVertexNormals();
       }
-      camera.lookAt(0, 1.25, 0.9);
+      if(primaryAvatar?.root){const p=primaryAvatar.root.position;const b=new THREE.Vector3(p.x-Math.sin(cameraYaw)*7,p.y+4.2,p.z-Math.cos(cameraYaw)*7);camera.position.lerp(b,0.09);camera.lookAt(p.x,p.y+1.25,p.z);}else camera.lookAt(0,1.25,0.9);
       renderer.render(scene, camera);
       requestAnimationFrame(render);
     };
@@ -766,6 +800,7 @@ export async function initMIWorld(element) {
     // Use the upgraded local courtyard villa so the new design is visible in the preview.
     // The remote GLB previously replaced this fallback and made the update look unchanged.
     loadingLabel.textContent = "نحمّل الشخصية الأولى…";
+    addIslandControls();
     primaryAvatar = await loadPartner(
       "https://raw.githubusercontent.com/memoriesrohit/avatar-studio/main/models/aisha_formal.glb",
       "MI partner one", -0.9, "#a85d83"
@@ -803,18 +838,7 @@ export async function initMIWorld(element) {
   }
 }
 
-export function moveMIAvatar(dx, dz) {
-  if (!primaryAvatar?.root) return;
-  const root = primaryAvatar.root;
-  root.position.x = clamp(root.position.x + dx * 0.35, -4.5, 4.5);
-  root.position.z = clamp(root.position.z + dz * 0.35, -4.5, 4.5);
-  if (Math.abs(dx) + Math.abs(dz) > 0) {
-    root.rotation.y = Math.atan2(dx, dz);
-    playClip(primaryAvatar, "Walk");
-  } else {
-    playClip(primaryAvatar, "Idle");
-  }
-}
+export function moveMIAvatar(dx,dz){moveVector={x:dx,z:dz};moveHeld=Math.abs(dx)+Math.abs(dz)>.05;}
 
 export function customizeMIAvatar(clothes, hair) {
   if (!primaryAvatar?.root) return;
