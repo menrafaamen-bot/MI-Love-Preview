@@ -996,13 +996,13 @@ export async function initMIWorld(element) {
     loadingLabel.textContent = "نحمّل الشخصية الأولى…";
     addIslandControls(interactiveSeats);
     primaryAvatar = await loadPartner(
-      "https://raw.githubusercontent.com/memoriesrohit/avatar-studio/main/models/aisha_formal.glb",
-      "MI partner one", -0.9, "#a85d83"
+      "https://raw.githubusercontent.com/memoriesrohit/avatar-studio/main/models/daniel_formal.glb",
+      "Mano - الشخصية الأولى", -0.9, "#486b91"
     );
     loadingLabel.textContent = "نحمّل الشخصية الثانية…";
     await loadPartner(
-      "https://raw.githubusercontent.com/memoriesrohit/avatar-studio/main/models/daniel_formal.glb",
-      "MI partner two", 0.9, "#486b91"
+      "https://raw.githubusercontent.com/memoriesrohit/avatar-studio/main/models/sophia_formal.glb",
+      "Eman - الشخصية الثانية", 0.9, "#a85d83"
     );
     if (avatars.some((avatar) => avatar.fallback)) {
       loadingLabel.textContent = "لم يتم تحميل الشخصيات الأصلية. أرسل صورة هذه الرسالة حتى نصلح السبب.";
