@@ -28,6 +28,8 @@ let jumpOffset = 0;
 let isJumping = false;
 let isSeated = false;
 let cameraYaw = 0;
+let smoothedMove = {x:0,z:0};
+const collisionCircles = [];
 const loader = new GLTFLoader();
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 
@@ -119,6 +121,7 @@ function playClip(entry, wanted, oneShot = false) {
 }
 
 function addTree(x, z, shade, scale = 1, variant = 0) {
+  collisionCircles.push({x:x*1.55,z:z*1.55,r:0.72*scale*1.55});
   const bark = new THREE.MeshStandardMaterial({ color: "#76513b", roughness: 1 });
   const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.17, 1.45, 9), bark);
   trunk.position.set(x, 0.68 * scale, z);
@@ -145,6 +148,7 @@ function addTree(x, z, shade, scale = 1, variant = 0) {
 }
 
 function addBush(x, z, scale = 1) {
+  collisionCircles.push({x:x*1.55,z:z*1.55,r:0.48*scale*1.55});
   const material = new THREE.MeshStandardMaterial({ color: "#477a52", roughness: 1 });
   const group = new THREE.Group();
   for (const [px, py, pz, s] of [[0,0.28,0,0.48],[-0.3,0.2,0.08,0.34],[0.28,0.2,-0.06,0.36]]) {
@@ -411,6 +415,8 @@ function buildIsland() {
   villa.position.set(-2.35,heightAt(-2.35,-2.3)+0.05,-2.3);
   villa.rotation.y=-0.18;
   worldRoot.add(villa);
+  // Oriented collision volume for the villa and courtyard structures.
+  collisionCircles.push({type:"villa",x:villa.position.x*1.55,z:villa.position.z*1.55,rotation:villa.rotation.y,minX:-4.55,maxX:4.55,minZ:-2.35,maxZ:6.65});
 
   // Mediterranean cypress and olive trees with layered leaf clusters.
   const bark=new THREE.MeshStandardMaterial({color:"#66503a",roughness:1});
@@ -635,6 +641,7 @@ function addInteractiveBeachSeats(){
     g.position.set(x,base,z);g.rotation.y=rotation;g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
     worldRoot.add(g);
     seats.push({x:x*1.55,z:z*1.55,y:base*1.22,rotation});
+    collisionCircles.push({x:x*1.55,z:z*1.55,r:0.92});
   };
   makeSeat(-4.05,4.35,-0.24);
   makeSeat(-0.65,5.1,0.18);
@@ -793,7 +800,7 @@ export async function initMIWorld(element) {
   if (!host) return false;
   try {
     scene = new THREE.Scene();
-    camera = new THREE.PerspectiveCamera(42, host.clientWidth / Math.max(host.clientHeight, 1), 0.1, 100);
+    camera = new THREE.PerspectiveCamera(52, host.clientWidth / Math.max(host.clientHeight, 1), 0.1, 150);
     camera.position.set(0,7.5,-9);
     renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: "low-power" });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
@@ -813,6 +820,10 @@ export async function initMIWorld(element) {
       color: "#fff", fontSize: "13px", textAlign: "center", zIndex: "2", pointerEvents: "none"
     });
     host.style.position = "relative";
+    host.style.width = "100%";
+    host.style.minHeight = "min(72vh, 720px)";
+    host.style.height = "min(72vh, 720px)";
+    host.style.overflow = "hidden";
     host.appendChild(loadingLabel);
 
     worldRoot = new THREE.Group();
@@ -827,18 +838,40 @@ export async function initMIWorld(element) {
       if (!initialized) return;
       const delta = Math.min(clock.getDelta(), 0.05);
       mixers.forEach((mixer) => mixer.update(delta));
-      if(primaryAvatar?.root && moveHeld && !isSeated){
-        const root=primaryAvatar.root,mag=Math.hypot(moveVector.x,moveVector.z)||1;
-        const speed=runHeld?4.35:2.55;
-        const ix=moveVector.x/mag,iz=moveVector.z/mag;
-        const dx=ix*speed*delta;
-        const dz=iz*speed*delta;
+      const inputX = moveHeld && !isSeated ? moveVector.x : 0;
+      const inputZ = moveHeld && !isSeated ? moveVector.z : 0;
+      const inputLength = Math.hypot(inputX,inputZ);
+      const targetX = inputLength > 1 ? inputX/inputLength : inputX;
+      const targetZ = inputLength > 1 ? inputZ/inputLength : inputZ;
+      const response = 1 - Math.exp(-delta*13);
+      smoothedMove.x += (targetX-smoothedMove.x)*response;
+      smoothedMove.z += (targetZ-smoothedMove.z)*response;
+      if(primaryAvatar?.root && !isSeated && Math.hypot(smoothedMove.x,smoothedMove.z)>0.035){
+        const root=primaryAvatar.root,mag=Math.hypot(smoothedMove.x,smoothedMove.z)||1;
+        const speed=runHeld?4.0:2.15;
+        const dx=smoothedMove.x/mag*speed*delta;
+        const dz=smoothedMove.z/mag*speed*delta;
         const nx=root.position.x+dx,nz=root.position.z+dz;
-        if((nx/1.55/7.25)**2+(nz/1.55/6.25)**2<0.79){
+        const islandOK=(nx/1.55/7.25)**2+(nz/1.55/6.25)**2<0.79;
+        let blocked=false;
+        for(const c of collisionCircles){
+          if(c.type==="villa"){
+            const rx=nx/1.55-c.x/1.55,rz=nz/1.55-c.z/1.55;
+            const lx=rx*Math.cos(c.rotation)-rz*Math.sin(c.rotation);
+            const lz=rx*Math.sin(c.rotation)+rz*Math.cos(c.rotation);
+            if(lx>c.minX-0.34&&lx<c.maxX+0.34&&lz>c.minZ-0.34&&lz<c.maxZ+0.34){blocked=true;break;}
+          }else if(Math.hypot(nx-c.x,nz-c.z)<c.r+0.38){blocked=true;break;}
+        }
+        if(islandOK&&!blocked){
           const sx=nx-root.position.x,sz=nz-root.position.z;
           avatars.forEach(a=>{if(a.root){a.root.position.x+=sx;a.root.position.z+=sz;}});
-          cameraYaw=Math.atan2(dx,dz);root.rotation.y=cameraYaw;
+          cameraYaw=Math.atan2(smoothedMove.x,smoothedMove.z);
+          const turn=1-Math.exp(-delta*10);
+          root.rotation.y += Math.atan2(Math.sin(cameraYaw-root.rotation.y),Math.cos(cameraYaw-root.rotation.y))*turn;
           if(primaryAvatar.currentAction && !primaryAvatar.currentAction.getClip().name.toLowerCase().includes("walk"))playClip(primaryAvatar,"Walk");
+        }else{
+          // Slide along an obstacle instead of allowing the avatar to tunnel through it.
+          smoothedMove.x *= 0.35; smoothedMove.z *= 0.35;
         }
       }else if(primaryAvatar?.root && !isSeated && primaryAvatar.currentAction && !primaryAvatar.currentAction.getClip().name.toLowerCase().includes("idle"))playClip(primaryAvatar,"Idle");
       if(primaryAvatar?.root){
@@ -863,7 +896,7 @@ export async function initMIWorld(element) {
         positions.needsUpdate = true;
         oceanSurface.geometry.computeVertexNormals();
       }
-      if(primaryAvatar?.root){const p=primaryAvatar.root.position;const b=new THREE.Vector3(p.x-Math.sin(cameraYaw)*7,p.y+4.2,p.z-Math.cos(cameraYaw)*7);camera.position.lerp(b,0.09);camera.lookAt(p.x,p.y+1.25,p.z);}else camera.lookAt(0,1.25,0.9);
+      if(primaryAvatar?.root){const p=primaryAvatar.root.position;const b=new THREE.Vector3(p.x-Math.sin(cameraYaw)*6.2,p.y+3.65,p.z-Math.cos(cameraYaw)*6.2);const follow=1-Math.exp(-delta*4.5);camera.position.lerp(b,follow);camera.lookAt(p.x,p.y+1.15,p.z);}else camera.lookAt(0,1.25,0.9);
       renderer.render(scene, camera);
       requestAnimationFrame(render);
     };
