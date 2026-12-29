@@ -625,6 +625,37 @@ function buildIsland() {
 
 
 
+function addHiddenWaterfall(){
+  const g=new THREE.Group();
+  const rock=new THREE.MeshStandardMaterial({color:"#77766b",roughness:0.96});
+  const dark=new THREE.MeshStandardMaterial({color:"#555f5b",roughness:1});
+  const waterMat=new THREE.MeshPhysicalMaterial({color:"#75c9d0",roughness:0.12,metalness:0.08,transparent:true,opacity:0.78,clearcoat:1});
+  const poolMat=new THREE.MeshPhysicalMaterial({color:"#3d9fae",roughness:0.16,transparent:true,opacity:0.82,clearcoat:1});
+  const x=-4.75,z=-3.65,y=terrainHeightAt(x,z);
+  g.position.set(x,y,z);
+  for(const [px,py,pz,sx,sy,sz] of [
+    [-0.9,0.45,-0.1,1.0,1.6,0.9],[0.85,0.5,-0.15,1.05,1.75,0.9],
+    [-0.7,1.45,-0.1,0.9,0.75,0.85],[0.72,1.55,-0.12,0.9,0.8,0.85],
+    [0,0.12,0.55,1.75,0.48,1.15]
+  ]){
+    const m=new THREE.Mesh(new THREE.DodecahedronGeometry(1,1),rock);
+    m.position.set(px,py,pz);m.scale.set(sx,sy,sz);m.castShadow=true;m.receiveShadow=true;g.add(m);
+  }
+  const fall=new THREE.Mesh(new THREE.PlaneGeometry(0.92,2.15),waterMat);
+  fall.position.set(0,1.08,0.48);g.add(fall);
+  const pool=new THREE.Mesh(new THREE.CylinderGeometry(1.35,1.15,0.18,32),poolMat);
+  pool.position.set(0,0.18,1.0);g.add(pool);
+  const rim=new THREE.Mesh(new THREE.TorusGeometry(1.25,0.09,8,40),rock);
+  rim.rotation.x=Math.PI/2;rim.position.set(0,0.3,1.0);g.add(rim);
+  const stream=new THREE.Mesh(new THREE.BoxGeometry(0.55,0.12,1.1),waterMat);
+  stream.position.set(0,0.32,1.75);stream.rotation.x=-0.16;g.add(stream);
+  const glow=new THREE.PointLight(0x8bdde5,0.65,5);glow.position.set(0,1.0,1.4);g.add(glow);
+  g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+  worldRoot.add(g);
+  collisionCircles.push({x:x*1.55,z:z*1.55,r:2.0});
+}
+
+
 function addBeachBonfire(){
   const fireGroup=new THREE.Group();
   const stoneMat=new THREE.MeshStandardMaterial({color:"#77736a",roughness:1});
@@ -1058,6 +1089,7 @@ export async function initMIWorld(element) {
     buildIsland();
     addSeaBoat();
     addBeachBonfire();
+    addHiddenWaterfall();
     const interactiveSeats=addInteractiveBeachSeats();
     scene.add(worldRoot);
     clock = new THREE.Clock();
