@@ -392,12 +392,17 @@ function buildIsland() {
       box(0.09,1.34,0.11,wood,faceX+side*0.07,0.95,z+0.47);
     }
   }
-  // Courtyard stone paving, raised coping and a turquoise plunge pool.
+  // Courtyard paving and a compact pool tucked to the left, keeping the front door clear.
   box(4.0,0.12,3.75,stone,0,0.29,2.55);
-  box(2.85,0.34,1.92,white,0,0.46,2.72);
-  box(2.55,0.12,1.62,water,0,0.67,2.72);
-  for(const x of [-1.36,1.36]) box(0.12,0.22,1.92,white,x,0.62,2.72);
-  for(const z of [1.82,3.62]) box(2.84,0.22,0.12,white,0,0.62,z);
+  box(1.82,0.30,1.48,white,-1.08,0.44,2.78);
+  box(1.54,0.12,1.20,water,-1.08,0.61,2.78);
+  for(const x of [-1.99,-0.17]) box(0.12,0.20,1.48,white,x,0.59,2.78);
+  for(const z of [2.04,3.52]) box(1.82,0.20,0.12,white,-1.08,0.59,z);
+  // Pool collision follows the rotated villa courtyard.
+  const poolLocalX=-1.08,poolLocalZ=2.78;
+  const poolWorldX=-2.35+poolLocalX*Math.cos(-0.18)-poolLocalZ*Math.sin(-0.18);
+  const poolWorldZ=-2.3+poolLocalX*Math.sin(-0.18)+poolLocalZ*Math.cos(-0.18);
+  collisionCircles.push({x:poolWorldX*WORLD_SCALE,z:poolWorldZ*WORLD_SCALE,r:0.92*WORLD_SCALE});
   // Broad front steps and a shaded timber pergola on the courtyard edge.
   for(let i=0;i<4;i++) box(3.25,0.12,0.34,stone,0,0.12+i*0.09,4.12+i*0.29);
   for(const x of [-1.8,1.8]){
@@ -1185,24 +1190,31 @@ export async function initMIWorld(element) {
       if(primaryAvatar?.root && !isSeated && !isBoating && Math.hypot(smoothedMove.x,smoothedMove.z)>0.035){
         const root=primaryAvatar.root,mag=Math.hypot(smoothedMove.x,smoothedMove.z)||1;
         const speed=runHeld?4.8:2.75;
-        const dx=(smoothedMove.x*Math.cos(cameraYaw)+smoothedMove.z*Math.sin(cameraYaw))/mag*speed*delta;
-        const dz=(smoothedMove.z*Math.cos(cameraYaw)-smoothedMove.x*Math.sin(cameraYaw))/mag*speed*delta;
+        // Screen-right must match the joystick's right direction on the phone.
+        const dx=(-smoothedMove.x*Math.cos(cameraYaw)+smoothedMove.z*Math.sin(cameraYaw))/mag*speed*delta;
+        const dz=(smoothedMove.z*Math.cos(cameraYaw)+smoothedMove.x*Math.sin(cameraYaw))/mag*speed*delta;
         const nx=root.position.x+dx,nz=root.position.z+dz;
         const islandOK=insideVilla?(Math.abs(nx)<4.45&&Math.abs(nz)<3.95):( (nx/WORLD_SCALE/7.25)**2+(nz/WORLD_SCALE/6.25)**2<0.79 );
         let blocked=false;
-        if(!insideVilla)for(const c of collisionCircles){
-          if(c.type==="villa"){
-            const rx=nx/WORLD_SCALE-c.x/WORLD_SCALE,rz=nz/WORLD_SCALE-c.z/WORLD_SCALE;
-            const lx=rx*Math.cos(c.rotation)-rz*Math.sin(c.rotation);
-            const lz=rx*Math.sin(c.rotation)+rz*Math.cos(c.rotation);
-            const insideBox=lx>c.minX-0.34&&lx<c.maxX+0.34&&lz>c.minZ-0.34&&lz<c.maxZ+0.34;
-            const oldRx=root.position.x/WORLD_SCALE-c.x/WORLD_SCALE,oldRz=root.position.z/WORLD_SCALE-c.z/WORLD_SCALE;
-            const oldLx=oldRx*Math.cos(c.rotation)-oldRz*Math.sin(c.rotation);
-            const oldLz=oldRx*Math.sin(c.rotation)+oldRz*Math.cos(c.rotation);
-            const wasInside=oldLx>c.minX-0.34&&oldLx<c.maxX+0.34&&oldLz>c.minZ-0.34&&oldLz<c.maxZ+0.34;
-            const doorway=Math.abs(lx)<0.92&&lz>1.25&&lz<2.35;
-            if(insideBox&&!doorway&&!wasInside){blocked=true;break;}
-          }else if(Math.hypot(nx-c.x,nz-c.z)<c.r+0.38){blocked=true;break;}
+        if(!insideVilla){
+          // Sweep the avatar along the whole movement segment so fast steps cannot tunnel through props.
+          const steps=Math.max(1,Math.ceil(Math.hypot(dx,dz)/0.18));
+          for(let step=1;step<=steps&&!blocked;step++){
+            const tx=root.position.x+dx*step/steps,tz=root.position.z+dz*step/steps;
+            for(const c of collisionCircles){
+              if(c.type==="villa"){
+                const rx=tx/WORLD_SCALE-c.x/WORLD_SCALE,rz=tz/WORLD_SCALE-c.z/WORLD_SCALE;
+                const lx=rx*Math.cos(c.rotation)-rz*Math.sin(c.rotation);
+                const lz=rx*Math.sin(c.rotation)+rz*Math.cos(c.rotation);
+                // Solid house body and side wings; only the central front doorway stays open.
+                const mainRoom=lx>-2.18&&lx<2.18&&lz>-1.78&&lz<1.48;
+                const leftWing=lx>-4.22&&lx<-1.92&&lz>-1.36&&lz<3.48;
+                const rightWing=lx>1.92&&lx<4.22&&lz>-1.36&&lz<3.48;
+                const doorway=Math.abs(lx)<0.62&&lz>=1.42&&lz<2.42;
+                if((mainRoom||leftWing||rightWing)&&!doorway){blocked=true;break;}
+              }else if(Math.hypot(tx-c.x,tz-c.z)<c.r+0.42){blocked=true;break;}
+            }
+          }
         }
         // If a spawn point is already inside the broad villa safety bounds,
         // allow the avatar to walk out instead of trapping it at the starting spot.
