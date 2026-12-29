@@ -1050,7 +1050,7 @@ export async function initMIWorld(element) {
       }else if(primaryAvatar?.root && !isSeated && primaryAvatar.currentAction && !primaryAvatar.currentAction.getClip().name.toLowerCase().includes("idle"))playClip(primaryAvatar,"Idle");
       if(primaryAvatar?.root){
         if(isJumping){jumpOffset+=jumpVelocity*delta;jumpVelocity-=13.5*delta;if(jumpOffset<=0){jumpOffset=0;jumpVelocity=0;isJumping=false;}}
-        avatars.forEach(a=>{if(!a.root)return;const gx=a.root.position.x/1.55,gz=a.root.position.z/1.55;const ground=insideVilla?0:terrainHeightAt(gx,gz)*1.22+0.08;a.root.position.y=ground+jumpOffset;});
+        avatars.forEach(a=>{if(!a.root)return;const gx=a.root.position.x/1.55,gz=a.root.position.z/1.55;const ground=isBoating&&seaBoat?(seaBoat.position.y+0.52)*1.22:(insideVilla?0:terrainHeightAt(gx,gz)*1.22+0.08);a.root.position.y=ground+jumpOffset;});
       }
       if (shorelineFoam) {
         const tide = 1 + Math.sin(clock.elapsedTime * 0.48) * 0.012;
