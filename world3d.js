@@ -18,6 +18,8 @@ let oceanSurface = null;
 let oceanBasePositions = null;
 let shorelineFoam = null;
 let worldRoot = null;
+let skySun = null, skyMoon = null, hemiLight = null, sunLight = null, fillLight = null;
+let nightMode = false;
 let moveVector = {x:0,z:0};
 let moveHeld = false;
 let runHeld = false;
@@ -176,15 +178,15 @@ function buildIsland() {
   // MI Mediterranean Cove — a complete self-contained scene, no external asset fetches.
   scene.background = new THREE.Color("#a9d0dc");
   scene.fog = new THREE.FogExp2("#a9d0dc", 0.0085);
-  worldRoot.add(new THREE.HemisphereLight(0xe8f5f7, 0x74634f, 1.55));
-  const sun = new THREE.DirectionalLight(0xffe6c7, 2.35);
-  sun.position.set(-10, 18, 9); worldRoot.add(sun);
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(1024,1024);
-  sun.shadow.camera.left=-14;sun.shadow.camera.right=14;
-  sun.shadow.camera.top=14;sun.shadow.camera.bottom=-14;
-  const fill = new THREE.DirectionalLight(0xb8dce8, 0.65);
-  fill.position.set(9, 8, -12); worldRoot.add(fill);
+  hemiLight = new THREE.HemisphereLight(0xe8f5f7, 0x74634f, 1.55); worldRoot.add(hemiLight);
+  sunLight = new THREE.DirectionalLight(0xffe6c7, 2.35);
+  sunLight.position.set(-10, 18, 9); worldRoot.add(sunLight);
+  sunLight.castShadow = true;
+  sunLight.shadow.mapSize.set(1024,1024);
+  sunLight.shadow.camera.left=-14;sunLight.shadow.camera.right=14;
+  sunLight.shadow.camera.top=14;sunLight.shadow.camera.bottom=-14;
+  fillLight = new THREE.DirectionalLight(0xb8dce8, 0.65);
+  fillLight.position.set(9, 8, -12); worldRoot.add(fillLight);
 
   const oceanGeometry = new THREE.PlaneGeometry(220,220,32,32);
   oceanSurface = new THREE.Mesh(
@@ -598,8 +600,10 @@ function buildIsland() {
     const lamp=new THREE.Mesh(new THREE.SphereGeometry(0.16,16,12),new THREE.MeshBasicMaterial({color:"#ffdb9a"}));lamp.position.set(x,y+1.08,z);worldRoot.add(lamp);
     const glow=new THREE.PointLight(0xffc982,0.28,3);glow.position.copy(lamp.position);worldRoot.add(glow);
   }
-  const sunDisc=new THREE.Mesh(new THREE.SphereGeometry(1.0,24,18),new THREE.MeshBasicMaterial({color:"#ffe3b4"}));
-  sunDisc.position.set(-15,13,-28);worldRoot.add(sunDisc);
+  skySun=new THREE.Mesh(new THREE.SphereGeometry(1.0,24,18),new THREE.MeshBasicMaterial({color:"#ffe3b4"}));
+  skySun.position.set(-15,13,-28);worldRoot.add(skySun);
+  skyMoon=new THREE.Mesh(new THREE.SphereGeometry(0.78,24,18),new THREE.MeshBasicMaterial({color:"#e5edf5"}));
+  skyMoon.position.set(14,15,-25);skyMoon.visible=false;worldRoot.add(skyMoon);
   const cloudMat=new THREE.MeshStandardMaterial({color:"#f1f5f3",roughness:1});
   for(const [x,y,z] of [[-13,10,-17],[7,12,-23],[17,9,-12]]){
     const cloud=new THREE.Group();
@@ -702,6 +706,9 @@ function addIslandControls(){
   Object.assign(pad.style,{position:'absolute',left:'18px',bottom:'18px',width:'116px',height:'116px',borderRadius:'50%',background:'#183b4bcc',border:'2px solid #e8f4e5aa',zIndex:'6',touchAction:'none'});
   const knob=document.createElement('div');Object.assign(knob.style,{position:'absolute',left:'33px',top:'33px',width:'46px',height:'46px',borderRadius:'50%',background:'#f3ead8dd',border:'2px solid white'});pad.append(knob);
   const tip=document.createElement('div');tip.textContent='اسحب للتحرك في الجزيرة';Object.assign(tip.style,{position:'absolute',left:'50%',bottom:'140px',transform:'translateX(-50%)',whiteSpace:'nowrap',background:'#142b2acc',color:'white',padding:'6px 10px',borderRadius:'16px',fontSize:'11px'});
+  const timeButton=document.createElement('button');timeButton.textContent='🌙 ليل';Object.assign(timeButton.style,{position:'absolute',right:'16px',top:'16px',padding:'10px 14px',borderRadius:'22px',background:'#183b4bdc',border:'1px solid #f5e8c8',color:'#fff',fontSize:'13px',fontWeight:'600',zIndex:'7'});
+  timeButton.addEventListener('click',()=>{nightMode=!nightMode;scene.background.set(nightMode?'#101c35':'#a9d0dc');if(scene.fog)scene.fog.color.set(nightMode?'#182744':'#a9d0dc');hemiLight.intensity=nightMode?0.48:1.55;sunLight.intensity=nightMode?0.18:2.35;sunLight.color.set(nightMode?'#7894c5':'#ffe6c7');fillLight.intensity=nightMode?0.32:0.65;fillLight.color.set(nightMode?'#526d9a':'#b8dce8');skySun.visible=!nightMode;skyMoon.visible=nightMode;timeButton.textContent=nightMode?'☀️ نهار':'🌙 ليل';});
+  host.appendChild(timeButton);
   const run=document.createElement('button');run.textContent='ركض';Object.assign(run.style,{position:'absolute',right:'22px',bottom:'28px',width:'62px',height:'62px',borderRadius:'50%',background:'#183b4bcc',border:'2px solid white',color:'white',zIndex:'6',touchAction:'none'});
   const jump=document.createElement('button');jump.textContent='قفز';Object.assign(jump.style,{position:'absolute',right:'94px',bottom:'30px',width:'58px',height:'58px',borderRadius:'50%',background:'#9b684dcc',border:'2px solid white',color:'white',zIndex:'6',touchAction:'none'});
   host.append(tip,pad,run,jump);
