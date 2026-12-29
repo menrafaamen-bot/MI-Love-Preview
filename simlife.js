@@ -1,9 +1,10 @@
 import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
 let host, scene, camera, renderer, raf, observer, ready=false;
 let sim, selected="mano", target=null, moving=false, waypoints=[], yaw=0, zoom=10;
 let needs={hunger:82,energy:76,hygiene:88,fun:72,social:80};
-let last=0, clock=new THREE.Clock(), objects=[], obstacles=[];
+let last=0, clock=new THREE.Clock(), objects=[], obstacles=[], mixers=[], partner=null;
 const ray=new THREE.Raycaster(), pointer=new THREE.Vector2();
 const mat=(color,roughness=.8,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
 const box=(parent,name,w,h,d,material,x,y,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.name=name;m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;};
@@ -64,13 +65,35 @@ function makeRoom(){
  makeAvatar();
 }
 function makeAvatar(){
- const root=new THREE.Group();root.name="Mano";scene.add(root);
- const skin=mat("#c99473"),shirt=mat("#42677a"),pants=mat("#303b49"),hair=mat("#292323");
- const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.25,.55,5,12),shirt);torso.position.y=1.0;root.add(torso);
- const head=new THREE.Mesh(new THREE.SphereGeometry(.22,24,18),skin);head.position.y=1.63;root.add(head);
- const hairCap=new THREE.Mesh(new THREE.SphereGeometry(.23,20,14,0,Math.PI*2,0,Math.PI*.58),hair);hairCap.position.y=1.72;root.add(hairCap);
- for(const x of [-.13,.13]){const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.085,.48,4,8),pants);leg.position.set(x,.34,0);root.add(leg);const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.07,.48,4,8),skin);arm.position.set(x*2,1.0,0);arm.rotation.z=x>0?-.16:.16;root.add(arm);}
- root.position.set(0,0,2.2);sim=root;
+ const root=new THREE.Group();root.name="Mano-loading";scene.add(root);
+ const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.25,.55,5,12),mat("#42677a"));torso.position.y=1;root.add(torso);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.22,24,18),mat("#c99473"));head.position.y=1.63;root.add(head);
+ root.position.set(-.85,0,2.2);sim=root;
+}
+async function loadLifeCharacter(url,name,x){
+ const loader=new GLTFLoader();
+ const urls=[url,url.replace("https://raw.githubusercontent.com/memoriesrohit/avatar-studio/main/","https://cdn.jsdelivr.net/gh/memoriesrohit/avatar-studio@main/")];
+ let gltf,lastError;
+ for(const src of urls){try{gltf=await loader.loadAsync(src);break;}catch(e){lastError=e;}}
+ if(!gltf)throw lastError||new Error("Character model unavailable");
+ const root=gltf.scene;root.name=name;root.updateMatrixWorld(true);
+ const bounds=new THREE.Box3().setFromObject(root),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
+ const scale=1.72/Math.max(size.y,.01);root.scale.setScalar(scale);
+ root.position.set(x-center.x*scale,-bounds.min.y*scale,2.2-center.z*scale);
+ root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+ scene.add(root);
+ if(gltf.animations?.length){const mixer=new THREE.AnimationMixer(root);mixers.push(mixer);const idle=gltf.animations.find(a=>/idle|standing/i.test(a.name))||gltf.animations[0];mixer.clipAction(idle).play();}
+ return root;
+}
+async function upgradeLifeCharacters(){
+ try{
+  const old=sim;
+  sim=await loadLifeCharacter("https://raw.githubusercontent.com/memoriesrohit/avatar-studio/main/models/daniel_formal.glb","Mano",-0.85);
+  scene.remove(old);
+  try{partner=await loadLifeCharacter("https://raw.githubusercontent.com/memoriesrohit/avatar-studio/main/models/sophia_formal.glb","Eman",0.85);}
+  catch(e){console.warn("Second MI character model unavailable",e);}
+  document.dispatchEvent(new CustomEvent("mi-sim-assets",{detail:{characters:partner?2:1}}));
+ }catch(e){console.warn("MI realistic avatar loading failed",e);document.dispatchEvent(new CustomEvent("mi-sim-assets",{detail:{characters:0,error:String(e?.message||e)}}));}
 }
 function updateCamera(){const dir=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw));camera.position.set(dir.x*zoom,zoom*.95,dir.z*zoom);camera.zoom=10/zoom;camera.lookAt(0,.45,0);camera.updateProjectionMatrix();}
 function walkTo(p){
@@ -97,7 +120,8 @@ export function initMISim(element){
  renderer.domElement.addEventListener("wheel",e=>{zoom=THREE.MathUtils.clamp(zoom+e.deltaY*.008,7,15);updateCamera();},{passive:true});
  let pinch=0;renderer.domElement.addEventListener("touchstart",e=>{if(e.touches.length===2)pinch=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);},{passive:true});renderer.domElement.addEventListener("touchmove",e=>{if(e.touches.length===2){const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);zoom=THREE.MathUtils.clamp(zoom+(pinch-d)*.025,7,15);pinch=d;updateCamera();}},{passive:true});
  observer=new ResizeObserver(()=>{const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;const viewWidth=Math.max(13,12*h/w);camera.left=-viewWidth/2;camera.right=viewWidth/2;camera.top=(viewWidth*h/w)/2;camera.bottom=-(viewWidth*h/w)/2;camera.updateProjectionMatrix();renderer.setSize(w,h,false);});observer.observe(host);
- const render=()=>{raf=requestAnimationFrame(render);const dt=Math.min(clock.getDelta(),.05);if(moving&&waypoints.length){const d=waypoints[0].clone().sub(sim.position);d.y=0;if(d.length()<.1){waypoints.shift();if(!waypoints.length){moving=false;target=null;}}else{d.normalize();sim.position.addScaledVector(d,dt*2.1);sim.rotation.y=Math.atan2(d.x,d.z);}}renderer.render(scene,camera);};render();ready=true;return true;
+ upgradeLifeCharacters();
+ const render=()=>{raf=requestAnimationFrame(render);const dt=Math.min(clock.getDelta(),.05);for(const mixer of mixers)mixer.update(dt);if(moving&&waypoints.length){const d=waypoints[0].clone().sub(sim.position);d.y=0;if(d.length()<.1){waypoints.shift();if(!waypoints.length){moving=false;target=null;}}else{d.normalize();sim.position.addScaledVector(d,dt*2.1);sim.rotation.y=Math.atan2(d.x,d.z);}}renderer.render(scene,camera);};render();ready=true;return true;
  }catch(e){console.error("MI sim init",e);return false;}
 }
 export function moveMISim(dx,dz){if(!sim)return;walkTo(sim.position.clone().add(new THREE.Vector3(dx,0,dz).multiplyScalar(1.8)));}
