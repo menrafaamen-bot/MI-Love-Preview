@@ -763,7 +763,7 @@ async function loadPartner(url, label, x, color) {
     makeMaterialCopies(root);
     fitModel(root);
     // Keep both partners in the open foreground, clear of the villa and pergola.
-    root.position.set(x*1.18,(terrainHeightAt(x*1.18,5.05)+0.08)*1.22,5.05*1.55);
+    root.position.set(x*1.18,(terrainHeightAt(x*1.18,3.8)+0.08)*1.22,3.8*1.55);
     root.rotation.y = x < 0 ? -0.12 : 0.12;
     root.traverse((node) => {
       if (node.isMesh) {
@@ -794,7 +794,7 @@ async function loadPartner(url, label, x, color) {
       loadingLabel.style.lineHeight = "1.5";
     }
     const fallback = makeFallback(color);
-    fallback.position.set(x*1.18,(terrainHeightAt(x*1.18,5.05)+0.08)*1.22,5.05*1.55);
+    fallback.position.set(x*1.18,(terrainHeightAt(x*1.18,3.8)+0.08)*1.22,3.8*1.55);
     scene.add(fallback);
     const entry = { root: fallback, mixer: null, clips: [], currentAction: null, label, fallback: true };
     avatars.push(entry);
@@ -808,6 +808,7 @@ function addIslandControls(interactiveSeats=[]){
   Object.assign(pad.style,{position:'absolute',left:'18px',bottom:'18px',width:'116px',height:'116px',borderRadius:'50%',background:'#183b4bcc',border:'2px solid #e8f4e5aa',zIndex:'6',touchAction:'none'});
   const knob=document.createElement('div');Object.assign(knob.style,{position:'absolute',left:'33px',top:'33px',width:'46px',height:'46px',borderRadius:'50%',background:'#f3ead8dd',border:'2px solid white'});pad.append(knob);
   const tip=document.createElement('div');tip.textContent='اسحب للتحرك في الجزيرة';Object.assign(tip.style,{position:'absolute',left:'50%',bottom:'140px',transform:'translateX(-50%)',whiteSpace:'nowrap',background:'#142b2acc',color:'white',padding:'6px 10px',borderRadius:'16px',fontSize:'11px'});
+  const back=document.createElement('button');back.textContent='✕ خروج';Object.assign(back.style,{position:'absolute',left:'14px',top:'14px',padding:'10px 14px',borderRadius:'22px',background:'#183b4bdc',border:'1px solid #f5e8c8',color:'#fff',fontSize:'13px',fontWeight:'700',zIndex:'10'});back.addEventListener('click',()=>{host.style.position='relative';host.style.inset='auto';host.style.width='100%';host.style.height='320px';host.style.minHeight='320px';host.style.maxHeight='none';host.style.zIndex='auto';host.style.borderRadius='16px';host.style.touchAction='auto';host.style.overflow='hidden';});host.appendChild(back);
   const timeButton=document.createElement('button');timeButton.textContent='🌙 ليل';Object.assign(timeButton.style,{position:'absolute',right:'16px',top:'16px',padding:'10px 14px',borderRadius:'22px',background:'#183b4bdc',border:'1px solid #f5e8c8',color:'#fff',fontSize:'13px',fontWeight:'600',zIndex:'7'});
   timeButton.addEventListener('click',()=>{nightMode=!nightMode;scene.background.set(nightMode?'#101c35':'#a9d0dc');if(scene.fog)scene.fog.color.set(nightMode?'#182744':'#a9d0dc');hemiLight.intensity=nightMode?0.48:1.55;sunLight.intensity=nightMode?0.18:2.35;sunLight.color.set(nightMode?'#7894c5':'#ffe6c7');fillLight.intensity=nightMode?0.32:0.65;fillLight.color.set(nightMode?'#526d9a':'#b8dce8');skySun.visible=!nightMode;skyMoon.visible=nightMode;timeButton.textContent=nightMode?'☀️ نهار':'🌙 ليل';});
   host.appendChild(timeButton);
@@ -857,9 +858,14 @@ function addIslandControls(interactiveSeats=[]){
   host.append(tip,pad,run,jump);
   const beginJump=()=>{if(!isJumping){isJumping=true;jumpVelocity=5.2;}};
   jump.addEventListener('pointerdown',e=>{e.preventDefault();beginJump();});
-  const set=e=>{const r=pad.getBoundingClientRect();let x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;const d=Math.hypot(x,y),m=35;if(d>m){x=x/d*m;y=y/d*m;}moveVector={x:x/m,z:-y/m};moveHeld=d>5;knob.style.transform='translate('+x+'px,'+y+'px)';};
-  const reset=()=>{moveVector={x:0,z:0};moveHeld=false;knob.style.transform='translate(0,0)';};
-  pad.addEventListener('pointerdown',e=>{pad.setPointerCapture(e.pointerId);set(e);});pad.addEventListener('pointermove',e=>{if(e.buttons)set(e);});pad.addEventListener('pointerup',reset);pad.addEventListener('pointercancel',reset);
+  let activePointer=null;
+  const set=e=>{const r=pad.getBoundingClientRect();let x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;const d=Math.hypot(x,y),m=43;if(d>m){x=x/d*m;y=y/d*m;}moveVector={x:x/m,z:-y/m};moveHeld=d>4;knob.style.transform='translate('+x+'px,'+y+'px)';};
+  const reset=()=>{activePointer=null;moveVector={x:0,z:0};moveHeld=false;knob.style.transform='translate(0,0)';};
+  pad.addEventListener('pointerdown',e=>{e.preventDefault();activePointer=e.pointerId;pad.setPointerCapture(e.pointerId);set(e);});
+  pad.addEventListener('pointermove',e=>{if(e.pointerId===activePointer){e.preventDefault();set(e);}});
+  pad.addEventListener('pointerup',e=>{if(e.pointerId===activePointer)reset();});
+  pad.addEventListener('pointercancel',e=>{if(e.pointerId===activePointer)reset();});
+  pad.addEventListener('lostpointercapture',reset);
   run.addEventListener('pointerdown',()=>{runHeld=true;});run.addEventListener('pointerup',()=>{runHeld=false;});run.addEventListener('pointercancel',()=>{runHeld=false;});
   window.addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(k==='shift'){runHeld=true;return;}if(k===' '){e.preventDefault();beginJump();return;}if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k)){moveHeld=true;moveVector={x:k==='a'||k==='arrowleft'?-1:k==='d'||k==='arrowright'?1:0,z:k==='w'||k==='arrowup'?1:k==='s'||k==='arrowdown'?-1:0};}});
   window.addEventListener('keyup',e=>{if(e.key==='Shift'){runHeld=false;return;}if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(e.key.toLowerCase()))reset();});
@@ -890,11 +896,17 @@ export async function initMIWorld(element) {
       padding: "10px 14px", borderRadius: "12px", background: "rgba(20,25,35,.78)",
       color: "#fff", fontSize: "13px", textAlign: "center", zIndex: "2", pointerEvents: "none"
     });
-    host.style.position = "relative";
-    host.style.width = "100%";
-    host.style.minHeight = "min(72vh, 720px)";
-    host.style.height = "min(72vh, 720px)";
+    // Immersive mobile game view: occupy the full phone viewport.
+    host.style.position = "fixed";
+    host.style.inset = "0";
+    host.style.width = "100vw";
+    host.style.height = "100dvh";
+    host.style.minHeight = "100vh";
+    host.style.maxHeight = "none";
+    host.style.zIndex = "9999";
+    host.style.borderRadius = "0";
     host.style.overflow = "hidden";
+    host.style.touchAction = "none";
     host.appendChild(loadingLabel);
 
     worldRoot = new THREE.Group();
