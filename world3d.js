@@ -983,7 +983,7 @@ function addIslandControls(interactiveSeats=[]){
   Object.assign(pad.style,{position:'absolute',left:'18px',bottom:'18px',width:'116px',height:'116px',borderRadius:'50%',background:'#183b4bcc',border:'2px solid #e8f4e5aa',zIndex:'6',touchAction:'none'});
   const knob=document.createElement('div');Object.assign(knob.style,{position:'absolute',left:'33px',top:'33px',width:'46px',height:'46px',borderRadius:'50%',background:'#f3ead8dd',border:'2px solid white'});pad.append(knob);
   const tip=document.createElement('div');tip.textContent='اسحب للتحرك في الجزيرة';Object.assign(tip.style,{position:'absolute',left:'50%',bottom:'140px',transform:'translateX(-50%)',whiteSpace:'nowrap',background:'#142b2acc',color:'white',padding:'6px 10px',borderRadius:'16px',fontSize:'11px'});
-  const back=document.createElement('button');back.textContent='✕ خروج';Object.assign(back.style,{position:'absolute',left:'14px',top:'14px',padding:'10px 14px',borderRadius:'22px',background:'#183b4bdc',border:'1px solid #f5e8c8',color:'#fff',fontSize:'13px',fontWeight:'700',zIndex:'10'});back.addEventListener('click',()=>{host.style.position='relative';host.style.inset='auto';host.style.width='100%';host.style.height='320px';host.style.minHeight='320px';host.style.maxHeight='none';host.style.zIndex='auto';host.style.borderRadius='16px';host.style.touchAction='auto';host.style.overflow='hidden';});host.appendChild(back);
+  const back=document.createElement('button');back.textContent='✕ خروج';Object.assign(back.style,{position:'absolute',left:'14px',top:'14px',padding:'10px 14px',borderRadius:'22px',background:'#183b4bdc',border:'1px solid #f5e8c8',color:'#fff',fontSize:'13px',fontWeight:'700',zIndex:'10'});back.addEventListener('click',()=>{if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{});host.classList.remove('mi-immersive');host.style.position='relative';host.style.inset='auto';host.style.width='100%';host.style.height='320px';host.style.minHeight='320px';host.style.maxHeight='none';host.style.zIndex='auto';host.style.borderRadius='16px';host.style.touchAction='auto';host.style.overflow='hidden';host.style.margin='';host.style.padding='';document.documentElement.style.overflow='';document.body.style.overflow='';document.body.style.margin='';resizeMIWorld();});host.appendChild(back);
   const timeButton=document.createElement('button');timeButton.textContent='🌙 ليل';Object.assign(timeButton.style,{position:'absolute',right:'16px',top:'16px',padding:'10px 14px',borderRadius:'22px',background:'#183b4bdc',border:'1px solid #f5e8c8',color:'#fff',fontSize:'13px',fontWeight:'600',zIndex:'7'});
   timeButton.addEventListener('click',()=>{nightMode=!nightMode;scene.background.set(nightMode?'#101c35':'#a9d0dc');if(scene.fog)scene.fog.color.set(nightMode?'#182744':'#a9d0dc');hemiLight.intensity=nightMode?0.48:1.55;sunLight.intensity=nightMode?0.18:2.35;sunLight.color.set(nightMode?'#7894c5':'#ffe6c7');fillLight.intensity=nightMode?0.32:0.65;fillLight.color.set(nightMode?'#526d9a':'#b8dce8');skySun.visible=!nightMode;skyMoon.visible=nightMode;timeButton.textContent=nightMode?'☀️ نهار':'🌙 ليل';});
   host.appendChild(timeButton);
@@ -1085,12 +1085,33 @@ export async function initMIWorld(element) {
   host = element;
   if (!host) return false;
   try {
+    // Enter an actual edge-to-edge game surface before measuring the renderer.
+    host.style.position = "fixed";
+    host.style.inset = "0";
+    host.style.width = "100vw";
+    host.style.height = "100vh";
+    host.style.height = "100dvh";
+    host.style.minHeight = "0";
+    host.style.maxHeight = "none";
+    host.style.zIndex = "2147483000";
+    host.style.borderRadius = "0";
+    host.style.overflow = "hidden";
+    host.style.touchAction = "none";
+    host.style.margin = "0";
+    host.style.padding = "0";
+    host.style.background = "#a9d0dc";
+    document.documentElement.style.overflow = "hidden";
+    document.body.style.overflow = "hidden";
+    document.body.style.margin = "0";
+    host.classList.add("mi-immersive");
     scene = new THREE.Scene();
-    camera = new THREE.PerspectiveCamera(52, host.clientWidth / Math.max(host.clientHeight, 1), 0.1, 150);
+    const initialWidth = Math.max(window.innerWidth, host.clientWidth, 1);
+    const initialHeight = Math.max(window.innerHeight, host.clientHeight, 1);
+    camera = new THREE.PerspectiveCamera(58, initialWidth / initialHeight, 0.1, 150);
     camera.position.set(0,7.5,-9);
     renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: "low-power" });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
-    renderer.setSize(host.clientWidth, host.clientHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    renderer.setSize(initialWidth, initialHeight);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -1105,17 +1126,7 @@ export async function initMIWorld(element) {
       padding: "10px 14px", borderRadius: "12px", background: "rgba(20,25,35,.78)",
       color: "#fff", fontSize: "13px", textAlign: "center", zIndex: "2", pointerEvents: "none"
     });
-    // Immersive mobile game view: occupy the full phone viewport.
-    host.style.position = "fixed";
-    host.style.inset = "0";
-    host.style.width = "100vw";
-    host.style.height = "100dvh";
-    host.style.minHeight = "100vh";
-    host.style.maxHeight = "none";
-    host.style.zIndex = "9999";
-    host.style.borderRadius = "0";
-    host.style.overflow = "hidden";
-    host.style.touchAction = "none";
+    Object.assign(renderer.domElement.style,{display:"block",width:"100%",height:"100%",touchAction:"none"});
     host.appendChild(loadingLabel);
 
     worldRoot = new THREE.Group();
@@ -1176,9 +1187,17 @@ export async function initMIWorld(element) {
             const rx=nx/1.55-c.x/1.55,rz=nz/1.55-c.z/1.55;
             const lx=rx*Math.cos(c.rotation)-rz*Math.sin(c.rotation);
             const lz=rx*Math.sin(c.rotation)+rz*Math.cos(c.rotation);
-            if(!(Math.abs(lx)<0.92&&lz>1.25&&lz<2.35)&&lx>c.minX-0.34&&lx<c.maxX+0.34&&lz>c.minZ-0.34&&lz<c.maxZ+0.34){blocked=true;break;}
+            const insideBox=lx>c.minX-0.34&&lx<c.maxX+0.34&&lz>c.minZ-0.34&&lz<c.maxZ+0.34;
+            const oldRx=root.position.x/1.55-c.x/1.55,oldRz=root.position.z/1.55-c.z/1.55;
+            const oldLx=oldRx*Math.cos(c.rotation)-oldRz*Math.sin(c.rotation);
+            const oldLz=oldRx*Math.sin(c.rotation)+oldRz*Math.cos(c.rotation);
+            const wasInside=oldLx>c.minX-0.34&&oldLx<c.maxX+0.34&&oldLz>c.minZ-0.34&&oldLz<c.maxZ+0.34;
+            const doorway=Math.abs(lx)<0.92&&lz>1.25&&lz<2.35;
+            if(insideBox&&!doorway&&!wasInside){blocked=true;break;}
           }else if(Math.hypot(nx-c.x,nz-c.z)<c.r+0.38){blocked=true;break;}
         }
+        // If a spawn point is already inside the broad villa safety bounds,
+        // allow the avatar to walk out instead of trapping it at the starting spot.
         if(islandOK&&!blocked){
           const sx=nx-root.position.x,sz=nz-root.position.z;
           avatars.forEach(a=>{if(a.root){a.root.position.x+=sx;a.root.position.z+=sz;}});
@@ -1221,11 +1240,15 @@ export async function initMIWorld(element) {
 
     const resizeMIWorld = () => {
       if (!initialized || !host || !camera || !renderer) return;
-      const width = Math.max(host.clientWidth, 1);
-      const height = Math.max(host.clientHeight, 1);
+      const rect = host.getBoundingClientRect();
+      const immersive = host.classList.contains("mi-immersive");
+      const width = Math.max(Math.round(immersive ? window.innerWidth : rect.width), 1);
+      const height = Math.max(Math.round(immersive ? window.innerHeight : rect.height), 1);
       camera.aspect = width / height;
       camera.updateProjectionMatrix();
       renderer.setSize(width, height, false);
+      renderer.domElement.style.width = "100%";
+      renderer.domElement.style.height = "100%";
     };
     // ResizeObserver handles layout changes; window resize is a fallback for
     // embedded mobile browsers that do not report element-size changes reliably.
@@ -1234,6 +1257,8 @@ export async function initMIWorld(element) {
       resizeObserver.observe(host);
     }
     window.addEventListener("resize", resizeMIWorld, { passive: true });
+    window.visualViewport?.addEventListener("resize", resizeMIWorld, { passive: true });
+    requestAnimationFrame(resizeMIWorld);
     resizeMIWorld();
 
     // Load the detailed villa first, then the two characters one at a time.
