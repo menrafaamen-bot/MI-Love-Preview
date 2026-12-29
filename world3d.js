@@ -20,6 +20,10 @@ let shorelineFoam = null;
 let worldRoot = null;
 let moveVector = {x:0,z:0};
 let moveHeld = false;
+let runHeld = false;
+let jumpVelocity = 0;
+let jumpOffset = 0;
+let isJumping = false;
 let cameraYaw = 0;
 const loader = new GLTFLoader();
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
@@ -696,13 +700,16 @@ function addIslandControls(){
   const knob=document.createElement('div');Object.assign(knob.style,{position:'absolute',left:'33px',top:'33px',width:'46px',height:'46px',borderRadius:'50%',background:'#f3ead8dd',border:'2px solid white'});pad.append(knob);
   const tip=document.createElement('div');tip.textContent='اسحب للتحرك في الجزيرة';Object.assign(tip.style,{position:'absolute',left:'50%',bottom:'140px',transform:'translateX(-50%)',whiteSpace:'nowrap',background:'#142b2acc',color:'white',padding:'6px 10px',borderRadius:'16px',fontSize:'11px'});
   const run=document.createElement('button');run.textContent='ركض';Object.assign(run.style,{position:'absolute',right:'22px',bottom:'28px',width:'62px',height:'62px',borderRadius:'50%',background:'#183b4bcc',border:'2px solid white',color:'white',zIndex:'6',touchAction:'none'});
-  host.append(tip,pad,run);
+  const jump=document.createElement('button');jump.textContent='قفز';Object.assign(jump.style,{position:'absolute',right:'94px',bottom:'30px',width:'58px',height:'58px',borderRadius:'50%',background:'#9b684dcc',border:'2px solid white',color:'white',zIndex:'6',touchAction:'none'});
+  host.append(tip,pad,run,jump);
+  const beginJump=()=>{if(!isJumping){isJumping=true;jumpVelocity=5.2;}};
+  jump.addEventListener('pointerdown',e=>{e.preventDefault();beginJump();});
   const set=e=>{const r=pad.getBoundingClientRect();let x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;const d=Math.hypot(x,y),m=35;if(d>m){x=x/d*m;y=y/d*m;}moveVector={x:x/m,z:-y/m};moveHeld=d>5;knob.style.transform='translate('+x+'px,'+y+'px)';};
   const reset=()=>{moveVector={x:0,z:0};moveHeld=false;knob.style.transform='translate(0,0)';};
   pad.addEventListener('pointerdown',e=>{pad.setPointerCapture(e.pointerId);set(e);});pad.addEventListener('pointermove',e=>{if(e.buttons)set(e);});pad.addEventListener('pointerup',reset);pad.addEventListener('pointercancel',reset);
   run.addEventListener('pointerdown',()=>{runHeld=true;});run.addEventListener('pointerup',()=>{runHeld=false;});run.addEventListener('pointercancel',()=>{runHeld=false;});
-  window.addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k)){moveHeld=true;moveVector={x:k==='a'||k==='arrowleft'?-1:k==='d'||k==='arrowright'?1:0,z:k==='w'||k==='arrowup'?1:k==='s'||k==='arrowdown'?-1:0};}});
-  window.addEventListener('keyup',reset);
+  window.addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(k==='shift'){runHeld=true;return;}if(k===' '){e.preventDefault();beginJump();return;}if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k)){moveHeld=true;moveVector={x:k==='a'||k==='arrowleft'?-1:k==='d'||k==='arrowright'?1:0,z:k==='w'||k==='arrowup'?1:k==='s'||k==='arrowdown'?-1:0};}});
+  window.addEventListener('keyup',e=>{if(e.key==='Shift'){runHeld=false;return;}if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(e.key.toLowerCase()))reset();});
 }
 
 export async function initMIWorld(element) {
@@ -746,15 +753,22 @@ export async function initMIWorld(element) {
       mixers.forEach((mixer) => mixer.update(delta));
       if(primaryAvatar?.root && moveHeld){
         const root=primaryAvatar.root,mag=Math.hypot(moveVector.x,moveVector.z)||1;
-        const dx=moveVector.x/mag*2.5*delta,dz=moveVector.z/mag*2.5*delta;
+        const speed=runHeld?4.35:2.55;
+        const ix=moveVector.x/mag,iz=moveVector.z/mag;
+        const dx=ix*speed*delta;
+        const dz=iz*speed*delta;
         const nx=root.position.x+dx,nz=root.position.z+dz;
-        if((nx/1.55/7.25)**2+(nz/1.55/6.25)**2<0.88){
+        if((nx/1.55/7.25)**2+(nz/1.55/6.25)**2<0.79){
           const sx=nx-root.position.x,sz=nz-root.position.z;
           avatars.forEach(a=>{if(a.root){a.root.position.x+=sx;a.root.position.z+=sz;}});
-          cameraYaw=Math.atan2(moveVector.x,moveVector.z);root.rotation.y=cameraYaw;
+          cameraYaw=Math.atan2(dx,dz);root.rotation.y=cameraYaw;
           if(primaryAvatar.currentAction && !primaryAvatar.currentAction.getClip().name.toLowerCase().includes("walk"))playClip(primaryAvatar,"Walk");
         }
       }else if(primaryAvatar?.root && primaryAvatar.currentAction && !primaryAvatar.currentAction.getClip().name.toLowerCase().includes("idle"))playClip(primaryAvatar,"Idle");
+      if(primaryAvatar?.root){
+        if(isJumping){jumpOffset+=jumpVelocity*delta;jumpVelocity-=13.5*delta;if(jumpOffset<=0){jumpOffset=0;jumpVelocity=0;isJumping=false;}}
+        avatars.forEach(a=>{if(!a.root)return;const gx=a.root.position.x/1.55,gz=a.root.position.z/1.55;const ground=terrainHeightAt(gx,gz)*1.22+0.08;a.root.position.y=ground+jumpOffset;});
+      }
       if (shorelineFoam) {
         const tide = 1 + Math.sin(clock.elapsedTime * 0.48) * 0.012;
         shorelineFoam.scale.set(tide, 0.88 * tide, tide);
