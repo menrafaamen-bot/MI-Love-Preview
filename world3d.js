@@ -1068,13 +1068,14 @@ function addIslandControls(interactiveSeats=[]){
   const beginJump=()=>{if(!isJumping){isJumping=true;jumpVelocity=5.2;}};
   jump.addEventListener('pointerdown',e=>{e.preventDefault();beginJump();});
   let activePointer=null;
-  const set=e=>{const r=pad.getBoundingClientRect();let x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;const d=Math.hypot(x,y),m=43;if(d>m){x=x/d*m;y=y/d*m;}moveVector={x:x/m,z:-y/m};moveHeld=d>4;knob.style.transform='translate('+x+'px,'+y+'px)';};
+  const set=e=>{const r=pad.getBoundingClientRect();let x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;const d=Math.hypot(x,y),m=43;if(d>m){x=x/d*m;y=y/d*m;}const strength=Math.min(d/m,1);moveVector={x:(x/m)*strength,z:(-y/m)*strength};moveHeld=strength>0.06;knob.style.transform='translate('+x+'px,'+y+'px)';};
   const reset=()=>{activePointer=null;moveVector={x:0,z:0};moveHeld=false;knob.style.transform='translate(0,0)';};
-  pad.addEventListener('pointerdown',e=>{e.preventDefault();activePointer=e.pointerId;pad.setPointerCapture(e.pointerId);set(e);});
+  pad.addEventListener('pointerdown',e=>{e.preventDefault();activePointer=e.pointerId;try{pad.setPointerCapture(e.pointerId);}catch(_){}set(e);});
   pad.addEventListener('pointermove',e=>{if(e.pointerId===activePointer){e.preventDefault();set(e);}});
-  pad.addEventListener('pointerup',e=>{if(e.pointerId===activePointer)reset();});
-  pad.addEventListener('pointercancel',e=>{if(e.pointerId===activePointer)reset();});
-  pad.addEventListener('lostpointercapture',reset);
+  const finishPointer=e=>{if(e.pointerId===activePointer)reset();};
+  pad.addEventListener('pointerup',finishPointer);
+  pad.addEventListener('pointercancel',finishPointer);
+  pad.addEventListener('lostpointercapture',()=>{if(activePointer!==null)reset();});
   run.addEventListener('pointerdown',()=>{runHeld=true;});run.addEventListener('pointerup',()=>{runHeld=false;});run.addEventListener('pointercancel',()=>{runHeld=false;});
   window.addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(k==='shift'){runHeld=true;return;}if(k===' '){e.preventDefault();beginJump();return;}if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k)){moveHeld=true;moveVector={x:k==='a'||k==='arrowleft'?-1:k==='d'||k==='arrowright'?1:0,z:k==='w'||k==='arrowup'?1:k==='s'||k==='arrowdown'?-1:0};}});
   window.addEventListener('keyup',e=>{if(e.key==='Shift'){runHeld=false;return;}if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(e.key.toLowerCase()))reset();});
@@ -1242,8 +1243,11 @@ export async function initMIWorld(element) {
       if (!initialized || !host || !camera || !renderer) return;
       const rect = host.getBoundingClientRect();
       const immersive = host.classList.contains("mi-immersive");
-      const width = Math.max(Math.round(immersive ? window.innerWidth : rect.width), 1);
-      const height = Math.max(Math.round(immersive ? window.innerHeight : rect.height), 1);
+      // Prefer the visible mobile viewport: Android browser chrome and safe
+      // areas can make innerWidth/innerHeight larger than the actual game area.
+      const viewport = window.visualViewport;
+      const width = Math.max(Math.round(immersive ? (viewport?.width || host.clientWidth || rect.width) : rect.width), 1);
+      const height = Math.max(Math.round(immersive ? (viewport?.height || host.clientHeight || rect.height) : rect.height), 1);
       camera.aspect = width / height;
       camera.updateProjectionMatrix();
       renderer.setSize(width, height, false);
