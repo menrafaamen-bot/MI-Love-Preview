@@ -625,6 +625,40 @@ function buildIsland() {
 
 
 
+function addWaterfallTrail(){
+  const stoneMats=["#a79d88","#8f897a","#b8ad96"].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:0.98}));
+  const mossMat=new THREE.MeshStandardMaterial({color:"#536d4a",roughness:1});
+  const points=[
+    [-1.7,0.15],[-2.25,-0.35],[-2.65,-0.85],[-3.05,-1.3],
+    [-3.55,-1.75],[-3.9,-2.25],[-4.25,-2.75],[-4.55,-3.15]
+  ];
+  points.forEach(([x,z],i)=>{
+    const y=terrainHeightAt(x,z)+0.035;
+    const stone=new THREE.Mesh(new THREE.CylinderGeometry(0.38+(i%3)*0.04,0.43,0.11,7),stoneMats[i%3]);
+    stone.position.set(x,y,z);stone.rotation.y=i*0.71;stone.scale.set(1.05,1,0.82);
+    stone.receiveShadow=true;worldRoot.add(stone);
+    if(i%2===0){
+      const moss=new THREE.Mesh(new THREE.SphereGeometry(0.19,7,5),mossMat);
+      moss.position.set(x+0.24,y+0.04,z-0.12);moss.scale.set(1.4,0.35,0.8);worldRoot.add(moss);
+    }
+  });
+  const glowMat=new THREE.MeshBasicMaterial({color:"#c9f5b0"});
+  const fireflyLights=[];
+  for(let i=0;i<18;i++){
+    const x=-4.8+Math.sin(i*2.4)*1.8;
+    const z=-2.7+Math.cos(i*1.7)*1.7;
+    const y=terrainHeightAt(x,z)+0.65+(i%4)*0.22;
+    const dot=new THREE.Mesh(new THREE.SphereGeometry(0.035+(i%3)*0.009,7,5),glowMat);
+    dot.position.set(x,y,z);worldRoot.add(dot);
+    const light=new THREE.PointLight(0xb8f58c,0.18,1.7);
+    light.position.copy(dot.position);worldRoot.add(light);
+    fireflyLights.push({dot,light,phase:i*0.8,base:y});
+  }
+  // Gentle floating fireflies make the secluded lagoon feel alive at dusk.
+  window.__miFireflies=fireflyLights;
+}
+
+
 function addHiddenWaterfall(){
   const g=new THREE.Group();
   const rock=new THREE.MeshStandardMaterial({color:"#77766b",roughness:0.96});
@@ -652,7 +686,6 @@ function addHiddenWaterfall(){
   const glow=new THREE.PointLight(0x8bdde5,0.65,5);glow.position.set(0,1.0,1.4);g.add(glow);
   g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
   worldRoot.add(g);
-  collisionCircles.push({x:x*1.55,z:z*1.55,r:2.0});
 }
 
 
@@ -1090,6 +1123,7 @@ export async function initMIWorld(element) {
     addSeaBoat();
     addBeachBonfire();
     addHiddenWaterfall();
+    addWaterfallTrail();
     const interactiveSeats=addInteractiveBeachSeats();
     scene.add(worldRoot);
     clock = new THREE.Clock();
@@ -1098,6 +1132,17 @@ export async function initMIWorld(element) {
     const render = () => {
       if (!initialized) return;
       const delta = Math.min(clock.getDelta(), 0.05);
+      if(window.__miFireflies){
+        const t=clock.elapsedTime;
+        window.__miFireflies.forEach((f)=>{
+          const bob=Math.sin(t*1.45+f.phase)*0.18;
+          f.dot.position.y=f.base+bob;
+          f.light.position.y=f.base+bob;
+          const pulse=0.55+0.45*Math.sin(t*2.1+f.phase);
+          f.dot.scale.setScalar(0.72+pulse*0.45);
+          f.light.intensity=0.08+pulse*0.22;
+        });
+      }
       mixers.forEach((mixer) => mixer.update(delta));
       const inputX = moveHeld && !isSeated ? moveVector.x : 0;
       const inputZ = moveHeld && !isSeated ? moveVector.z : 0;
