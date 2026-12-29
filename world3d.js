@@ -612,6 +612,34 @@ function buildIsland() {
   }
 }
 
+
+function addInteractiveBeachSeats(){
+  const wood=new THREE.MeshStandardMaterial({color:"#76513f",roughness:0.86});
+  const fabric=new THREE.MeshStandardMaterial({color:"#d8e3d8",roughness:0.96});
+  const metal=new THREE.MeshStandardMaterial({color:"#4d5d59",metalness:0.35,roughness:0.6});
+  const seats=[];
+  const makeSeat=(x,z,rotation=0)=>{
+    const g=new THREE.Group();
+    const base=terrainHeightAt(x,z)+0.06;
+    const legGeo=new THREE.CylinderGeometry(0.035,0.045,0.42,8);
+    for(const px of [-0.34,0.34]) for(const pz of [-0.48,0.48]){
+      const leg=new THREE.Mesh(legGeo,metal);leg.position.set(px,-0.02,pz);g.add(leg);
+    }
+    const cushion=new THREE.Mesh(new THREE.BoxGeometry(0.78,0.12,1.08),fabric);
+    cushion.position.set(0,0.25,0.02);g.add(cushion);
+    const back=new THREE.Mesh(new THREE.BoxGeometry(0.78,0.12,0.72),fabric);
+    back.position.set(0,0.62,-0.42);back.rotation.x=-0.28;g.add(back);
+    const frame=new THREE.Mesh(new THREE.BoxGeometry(0.9,0.08,1.2),wood);
+    frame.position.set(0,0.16,0.02);g.add(frame);
+    g.position.set(x,base,z);g.rotation.y=rotation;g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+    worldRoot.add(g);
+    seats.push({x:x*1.55,z:z*1.55,y:base*1.22,rotation});
+  };
+  makeSeat(-4.05,4.35,-0.24);
+  makeSeat(-0.65,5.1,0.18);
+  return seats;
+}
+
 async function loadRealVilla(){
   const url="https://www.innerscene.com/api/library/mediterranean-white-villa-with-courtyard-and-pool-412b9433/download";
   try{
@@ -700,7 +728,7 @@ async function loadPartner(url, label, x, color) {
   }
 }
 
-function addIslandControls(){
+function addIslandControls(interactiveSeats=[]){
   if(!host||host.querySelector('.mi-explore-pad'))return;
   const pad=document.createElement('div');pad.className='mi-explore-pad';
   Object.assign(pad.style,{position:'absolute',left:'18px',bottom:'18px',width:'116px',height:'116px',borderRadius:'50%',background:'#183b4bcc',border:'2px solid #e8f4e5aa',zIndex:'6',touchAction:'none'});
@@ -709,6 +737,29 @@ function addIslandControls(){
   const timeButton=document.createElement('button');timeButton.textContent='🌙 ليل';Object.assign(timeButton.style,{position:'absolute',right:'16px',top:'16px',padding:'10px 14px',borderRadius:'22px',background:'#183b4bdc',border:'1px solid #f5e8c8',color:'#fff',fontSize:'13px',fontWeight:'600',zIndex:'7'});
   timeButton.addEventListener('click',()=>{nightMode=!nightMode;scene.background.set(nightMode?'#101c35':'#a9d0dc');if(scene.fog)scene.fog.color.set(nightMode?'#182744':'#a9d0dc');hemiLight.intensity=nightMode?0.48:1.55;sunLight.intensity=nightMode?0.18:2.35;sunLight.color.set(nightMode?'#7894c5':'#ffe6c7');fillLight.intensity=nightMode?0.32:0.65;fillLight.color.set(nightMode?'#526d9a':'#b8dce8');skySun.visible=!nightMode;skyMoon.visible=nightMode;timeButton.textContent=nightMode?'☀️ نهار':'🌙 ليل';});
   host.appendChild(timeButton);
+  const interact=document.createElement('button');
+  interact.textContent='اجلس';
+  Object.assign(interact.style,{position:'absolute',left:'50%',bottom:'22px',transform:'translateX(-50%)',padding:'11px 20px',borderRadius:'22px',background:'#8a654ddd',border:'1px solid #f5e8c8',color:'#fff',fontSize:'14px',fontWeight:'700',zIndex:'7',display:'none'});
+  interact.addEventListener('click',()=>{
+    if(!primaryAvatar?.root||!nearbySeat)return;
+    const seat=nearbySeat;
+    avatars.forEach(a=>{if(a.root){a.root.position.x=seat.x;a.root.position.z=seat.z;}});
+    primaryAvatar.root.rotation.y=seat.rotation+Math.PI;
+    const hasSit=playClip(primaryAvatar,'Sit',true)||playClip(primaryAvatar,'Sitting',true)||playClip(primaryAvatar,'Sit Down',true);
+    interact.textContent=hasSit?'استمتع بالجلسة':'وصلت إلى كرسي الشاطئ';
+    interact.disabled=true;
+    window.setTimeout(()=>{interact.disabled=false;interact.textContent='اجلس';},2200);
+  });
+  host.appendChild(interact);
+  let nearbySeat=null;
+  const checkSeat=()=>{
+    if(!primaryAvatar?.root)return;
+    const p=primaryAvatar.root.position;
+    nearbySeat=interactiveSeats.find(seat=>Math.hypot(p.x-seat.x,p.z-seat.z)<2.05)||null;
+    interact.style.display=nearbySeat?'block':'none';
+  };
+  const seatCheckTimer=window.setInterval(checkSeat,250);
+
   const run=document.createElement('button');run.textContent='ركض';Object.assign(run.style,{position:'absolute',right:'22px',bottom:'28px',width:'62px',height:'62px',borderRadius:'50%',background:'#183b4bcc',border:'2px solid white',color:'white',zIndex:'6',touchAction:'none'});
   const jump=document.createElement('button');jump.textContent='قفز';Object.assign(jump.style,{position:'absolute',right:'94px',bottom:'30px',width:'58px',height:'58px',borderRadius:'50%',background:'#9b684dcc',border:'2px solid white',color:'white',zIndex:'6',touchAction:'none'});
   host.append(tip,pad,run,jump);
@@ -753,6 +804,7 @@ export async function initMIWorld(element) {
     worldRoot = new THREE.Group();
     worldRoot.scale.set(1.55,1.22,1.55);
     buildIsland();
+    const interactiveSeats=addInteractiveBeachSeats();
     scene.add(worldRoot);
     clock = new THREE.Clock();
     initialized = true;
@@ -824,7 +876,7 @@ export async function initMIWorld(element) {
     // Use the upgraded local courtyard villa so the new design is visible in the preview.
     // The remote GLB previously replaced this fallback and made the update look unchanged.
     loadingLabel.textContent = "نحمّل الشخصية الأولى…";
-    addIslandControls();
+    addIslandControls(interactiveSeats);
     primaryAvatar = await loadPartner(
       "https://raw.githubusercontent.com/memoriesrohit/avatar-studio/main/models/aisha_formal.glb",
       "MI partner one", -0.9, "#a85d83"
