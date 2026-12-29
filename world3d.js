@@ -27,6 +27,8 @@ let jumpVelocity = 0;
 let jumpOffset = 0;
 let isJumping = false;
 let isSeated = false;
+let seaBoat = null;
+let isBoating = false;
 let cameraYaw = 0;
 let smoothedMove = {x:0,z:0};
 const collisionCircles = [];
@@ -621,6 +623,50 @@ function buildIsland() {
 
 
 
+
+function addSeaBoat(){
+  const boat=new THREE.Group();
+  const hullMat=new THREE.MeshStandardMaterial({color:"#6b4936",roughness:0.72});
+  const trimMat=new THREE.MeshStandardMaterial({color:"#e8d9bd",roughness:0.82});
+  const sailMat=new THREE.MeshStandardMaterial({color:"#f3ead8",roughness:0.9,side:THREE.DoubleSide});
+  const darkMat=new THREE.MeshStandardMaterial({color:"#47362c",roughness:0.9});
+  const hull=new THREE.Mesh(new THREE.CapsuleGeometry(0.72,2.25,6,12),hullMat);
+  hull.rotation.z=Math.PI/2;hull.scale.set(0.78,0.42,1);hull.position.y=0.02;boat.add(hull);
+  const deck=new THREE.Mesh(new THREE.BoxGeometry(1.22,0.12,2.35),trimMat);
+  deck.position.y=0.28;boat.add(deck);
+  const gunwale=new THREE.Mesh(new THREE.BoxGeometry(1.34,0.16,2.48),hullMat);
+  gunwale.position.y=0.34;boat.add(gunwale);
+  const mast=new THREE.Mesh(new THREE.CylinderGeometry(0.045,0.06,2.55,10),darkMat);
+  mast.position.set(0,1.58,-0.12);boat.add(mast);
+  const sailShape=new THREE.Shape();sailShape.moveTo(0,0.35);sailShape.lineTo(0.95,1.95);sailShape.lineTo(0.08,1.78);sailShape.closePath();
+  const sail=new THREE.Mesh(new THREE.ShapeGeometry(sailShape),sailMat);
+  sail.position.set(0.05,0.35,-0.1);boat.add(sail);
+  for(const x of [-0.34,0.34]){
+    const seat=new THREE.Mesh(new THREE.BoxGeometry(0.12,0.12,1.45),darkMat);
+    seat.position.set(x,0.45,0.02);boat.add(seat);
+  }
+  const bow=new THREE.Mesh(new THREE.SphereGeometry(0.13,12,8),trimMat);
+  bow.position.set(0,0.36,1.18);boat.add(bow);
+  boat.position.set(3.0,-0.32,6.05);
+  worldRoot.add(boat);
+  seaBoat=boat;
+
+  // A short timber jetty connects the sandy cove to the boat.
+  const dock=new THREE.Group();
+  const dockWood=new THREE.MeshStandardMaterial({color:"#806044",roughness:0.9});
+  dock.position.set(2.45,terrainHeightAt(2.45,4.75)+0.08,4.75);
+  for(let i=0;i<7;i++){
+    const plank=new THREE.Mesh(new THREE.BoxGeometry(1.45,0.12,0.42),dockWood);
+    plank.position.set(0,0,i*0.43);dock.add(plank);
+  }
+  for(const x of [-0.58,0.58])for(const z of [0.15,1.05,2.25]){
+    const post=new THREE.Mesh(new THREE.CylinderGeometry(0.055,0.07,0.85,8),darkMat);
+    post.position.set(x,-0.32,z);dock.add(post);
+  }
+  worldRoot.add(dock);
+}
+
+
 let interiorGroup = null;
 let insideVilla = false;
 function buildVillaInterior(){
@@ -853,6 +899,40 @@ function addIslandControls(interactiveSeats=[]){
   };
   const seatCheckTimer=window.setInterval(checkSeat,250);
 
+
+  const boatAction=document.createElement('button');
+  boatAction.textContent='اركب القارب';
+  Object.assign(boatAction.style,{position:'absolute',left:'50%',bottom:'92px',transform:'translateX(-50%)',padding:'12px 20px',borderRadius:'24px',background:'#176b78e8',border:'1px solid #e9f3e9',color:'#fff',fontSize:'14px',fontWeight:'700',zIndex:'8',display:'none'});
+  boatAction.addEventListener('click',()=>{
+    if(!seaBoat||!primaryAvatar?.root)return;
+    if(isBoating){
+      const dockX=2.45*1.55,dockZ=5.45*1.55;
+      if(Math.hypot(seaBoat.position.x*1.55-dockX,seaBoat.position.z*1.55-dockZ)>3.0){
+        boatAction.textContent='ارجع إلى الرصيف أولاً';
+        window.setTimeout(()=>{if(isBoating)boatAction.textContent='أبحر';},1500);
+        return;
+      }
+      isBoating=false;
+      avatars.forEach((a,i)=>{if(a.root){a.root.position.set((2.25+i*0.65)*1.55,terrainHeightAt(2.25+i*0.65,4.9)*1.22+0.08,4.9*1.55);}});
+      boatAction.textContent='اركب القارب';
+      return;
+    }
+    isBoating=true;
+    moveHeld=false;moveVector={x:0,z:0};smoothedMove={x:0,z:0};
+    avatars.forEach((a,i)=>{if(a.root){a.root.position.set((seaBoat.position.x+(i===0?-0.24:0.24))*1.55,(seaBoat.position.y+0.52)*1.22,(seaBoat.position.z-0.05)*1.55);a.root.rotation.y=0;}});
+    boatAction.textContent='أبحر';
+  });
+  const boatCheck=()=>{
+    if(!seaBoat||!primaryAvatar?.root||insideVilla)return;
+    if(isBoating){boatAction.style.display='block';boatAction.textContent='انزل إلى الشاطئ';return;}
+    const p=primaryAvatar.root.position;
+    const d=Math.hypot(p.x-seaBoat.position.x*1.55,p.z-seaBoat.position.z*1.55);
+    boatAction.style.display=d<3.65?'block':'none';
+    boatAction.textContent='اركب القارب';
+  };
+  window.setInterval(boatCheck,250);
+  host.appendChild(boatAction);
+
   const run=document.createElement('button');run.textContent='ركض';Object.assign(run.style,{position:'absolute',right:'22px',bottom:'28px',width:'62px',height:'62px',borderRadius:'50%',background:'#183b4bcc',border:'2px solid white',color:'white',zIndex:'6',touchAction:'none'});
   const jump=document.createElement('button');jump.textContent='قفز';Object.assign(jump.style,{position:'absolute',right:'94px',bottom:'30px',width:'58px',height:'58px',borderRadius:'50%',background:'#9b684dcc',border:'2px solid white',color:'white',zIndex:'6',touchAction:'none'});
   host.append(tip,pad,run,jump);
@@ -912,6 +992,7 @@ export async function initMIWorld(element) {
     worldRoot = new THREE.Group();
     worldRoot.scale.set(1.55,1.22,1.55);
     buildIsland();
+    addSeaBoat();
     const interactiveSeats=addInteractiveBeachSeats();
     scene.add(worldRoot);
     clock = new THREE.Clock();
@@ -929,7 +1010,17 @@ export async function initMIWorld(element) {
       const response = 1 - Math.exp(-delta*13);
       smoothedMove.x += (targetX-smoothedMove.x)*response;
       smoothedMove.z += (targetZ-smoothedMove.z)*response;
-      if(primaryAvatar?.root && !isSeated && Math.hypot(smoothedMove.x,smoothedMove.z)>0.035){
+      if(isBoating&&seaBoat&&primaryAvatar?.root){
+        const mag=Math.hypot(smoothedMove.x,smoothedMove.z)||1;
+        const speed=runHeld?4.0:2.8;
+        if(Math.hypot(smoothedMove.x,smoothedMove.z)>0.035){
+          seaBoat.position.x+=smoothedMove.x/mag*speed*delta/1.55;
+          seaBoat.position.z+=smoothedMove.z/mag*speed*delta/1.55;
+          seaBoat.rotation.y=Math.atan2(smoothedMove.x,smoothedMove.z);cameraYaw=seaBoat.rotation.y;
+        }
+        avatars.forEach((a,i)=>{if(a.root){a.root.position.set((seaBoat.position.x+(i===0?-0.24:0.24))*1.55,(seaBoat.position.y+0.52)*1.22,(seaBoat.position.z-0.05)*1.55);a.root.rotation.y=seaBoat.rotation.y;}});
+      }
+      if(primaryAvatar?.root && !isSeated && !isBoating && Math.hypot(smoothedMove.x,smoothedMove.z)>0.035){
         const root=primaryAvatar.root,mag=Math.hypot(smoothedMove.x,smoothedMove.z)||1;
         const speed=runHeld?4.0:2.15;
         const dx=smoothedMove.x/mag*speed*delta;
