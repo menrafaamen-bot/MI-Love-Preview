@@ -131,21 +131,31 @@ function makeHouseRooms(){
   {name:"الثلاجة",mesh:scene.children.find(o=>o.name==="fridge"),action:"افتح الثلاجة",kind:"eat"},
   {name:"السرير",mesh:scene.children.find(o=>o.name==="bed frame"),action:"نم واسترح",kind:"sit"},
   {name:"خزانة الملابس",mesh:scene.children.find(o=>o.name==="wardrobe"),action:"غيّر ملابسك",kind:"read"},
-  {name:"الحمّام",mesh:scene.children.find(o=>o.name==="bath vanity"),action:"اغسل يديك",kind:"plant"}
+  {name:"الحمّام",mesh:scene.children.find(o=>o.name==="bath vanity"),action:"اغسل يديك",kind:"plant"},
+  {name:"المرحاض",mesh:null,action:"استخدم المرحاض",kind:"plant"}
  );
- // Replace the bedroom's temporary blockout furniture with authored CC0 GLB assets.
- const replaceWithGLB=async(url,name,x,z,width,removeNames,rotationY=0)=>{
+ // Replace primitive room blockouts with complete realistic CC0 GLB assets.
+ const replaceWithGLB=async(url,name,x,z,targetWidth,removeNames,rotationY=0)=>{
   try{
-   const model=await loadRealFurniture(url,name,x,z,width,rotationY);
+   const model=await loadRealFurniture(url,name,x,z,targetWidth,rotationY);
    for(const oldName of removeNames){const matches=[];scene.traverse(o=>{if(o.name===oldName)matches.push(o);});for(const old of matches)old.parent?.remove(old);}
-   const item=objects.find(o=>o.name===name);
-   if(item)item.mesh=model;
+   if(name==="غرفة المعيشة الواقعية"){
+    for(const key of ["الأريكة","التلفاز","طاولة القهوة","مكتبة الكتب"]){const item=objects.find(o=>o.name===key);if(item)item.mesh=model;}
+   }else if(name==="غرفة النوم"){
+    for(const key of ["السرير","خزانة الملابس"]){const item=objects.find(o=>o.name===key);if(item)item.mesh=model;}
+   }else if(name==="المطبخ الواقعي"){
+    for(const key of ["المطبخ","الثلاجة"]){const item=objects.find(o=>o.name===key);if(item)item.mesh=model;}
+   }else{
+    const item=objects.find(o=>o.name===name);if(item)item.mesh=model;
+   }
    document.dispatchEvent(new CustomEvent("mi-sim-assets",{detail:{furniture:[name]}}));
-  }catch(err){console.warn("MI furniture asset unavailable:",name,err);}
+  }catch(err){console.warn("MI real asset unavailable:",name,err);}
  };
- replaceWithGLB("https://mint.gg/free-3d-models/download/double-bed-with-headboard.glb","السرير",-2.6,11.8,3.0,["bed frame","mattress","duvet","bed pillow","headboard"]);
- replaceWithGLB("https://mint.gg/free-3d-models/download/bedroom-wardrobe.glb","خزانة الملابس",3.75,12.25,1.35,["wardrobe","wardrobe door seam"]);
- replaceWithGLB("https://mint.gg/free-3d-models/download/wooden-bathroom-vanity.glb","مغسلة الحمّام",1.55,15.1,1.85,["bath vanity","bath basin"]);
+ replaceWithGLB("https://mint.gg/free-3d-models/download/furnished-living-room.glb","غرفة المعيشة الواقعية",0,0,5.0,["sofa","sofa base","sofa back","sofa arm","seat cushion","throw pillow","coffee table","table top","table leg","book","vase","television","tv screen","tv console","bookcase","shelf","floor lamp","curtain","rug","rug inset"]);
+ replaceWithGLB("https://mint.gg/free-3d-models/download/bedroom-interior.glb","غرفة النوم",0,11.8,4.4,["bed frame","mattress","duvet","bed pillow","headboard","bedside table","bedside lamp base","bedside lamp shade","wardrobe","wardrobe door seam"]);
+ replaceWithGLB("https://mint.gg/free-3d-models/download/modern-kitchen-interior.glb","المطبخ الواقعي",0,7.25,4.4,["kitchen lower cabinets","kitchen stone counter","kitchen upper cabinets","backsplash","sink","fridge","fridge handle","kitchen island","island top","bar stool seat","bar stool stem"]);
+ replaceWithGLB("https://mint.gg/free-3d-models/download/wooden-bathroom-vanity.glb","مغسلة الحمّام",1.55,15.1,1.5,["bath vanity","bath basin"]);
+ replaceWithGLB("https://mint.gg/free-3d-models/download/white-porcelain-toilet.glb","المرحاض",4.25,16.3,.92,[]);
  obstacles.push({x:-3.35,z:6.05,r:1.1},{x:1.25,z:6.15,r:.7},{x:2.65,z:8.1,r:1.0},{x:-2.6,z:11.8,r:1.65},{x:3.75,z:12.25,r:1.0},{x:-3.7,z:15.85,r:1.0},{x:1.55,z:15.1,r:.9},{x:4.25,z:16.3,r:.65});
 }
 function makeAvatar(){
