@@ -64,6 +64,62 @@ function makeRoom(){
  obstacles=[{x:0,z:-2.65,r:1.35},{x:-3.7,z:.3,r:.9},{x:4.95,z:-3.75,r:.75},{x:3.8,z:3.25,r:.9}];
  makeAvatar();
 }
+function makeHouseRooms(){
+ // A connected home wing: kitchen, bedroom and bathroom, with clear door openings.
+ const floorMat=mat("#b99d7e"),wallMat=mat("#e8e0d2"),trim=mat("#f4eee3");
+ const roomFloor=(name,z,len,color)=>box(scene,name,11.7,.2,len,mat(color),0,-.12,z);
+ roomFloor("kitchen floor",7.25,4.5,"#c9b99e");
+ roomFloor("bedroom floor",11.9,4.7,"#a98c75");
+ roomFloor("bathroom floor",16.55,4.5,"#aebcba");
+ // outer side walls and far wall; low partitions leave generous doorways.
+ box(scene,"home right wall",.22,3.5,12.6,wallMat,6,1.65,11.25);
+ box(scene,"home left wall",.22,3.5,12.6,wallMat,-6,1.65,11.25);
+ box(scene,"home end wall",12,3.5,.22,wallMat,0,1.65,17.55);
+ for(const z of [9.55,13.95]){
+  box(scene,"partition left",4.25,3.2,.18,wallMat,-3.82,1.5,z);
+  box(scene,"partition right",4.25,3.2,.18,wallMat,3.82,1.5,z);
+  box(scene,"door lintel",3.5,.24,.2,trim,0,3.0,z);
+ }
+ // kitchen cabinetry, stone worktop, sink, hob, fridge and island.
+ box(scene,"kitchen lower cabinets",4.7,.86,.72,mat("#6d756e"),-3.35,.44,6.05);
+ box(scene,"kitchen stone counter",4.85,.12,.82,mat("#d5d0c5",.32),-3.35,.92,6.05);
+ box(scene,"kitchen upper cabinets",4.55,1.0,.38,mat("#8d7964"),-3.35,2.25,5.82);
+ box(scene,"backsplash",4.7,.62,.045,mat("#e2d9ca"),-3.35,1.55,5.63);
+ box(scene,"sink",.95,.08,.55,mat("#aeb9b9",.25,.35),-4.35,1.0,6.05);
+ box(scene,"fridge",1.0,2.2,.9,mat("#d8dedb",.25,.25),1.25,1.1,6.15);
+ box(scene,"fridge handle",.045,.72,.06,mat("#777f80",.3,.5),.78,1.18,5.68);
+ box(scene,"kitchen island",2.6,.95,1.15,mat("#7d6651"),2.65,.48,8.1);
+ box(scene,"island top",2.75,.12,1.25,mat("#ddd6c9",.25),2.65,1.0,8.1);
+ for(const x of [1.9,3.35]){box(scene,"bar stool seat",.55,.13,.55,mat("#8d6b50"),x,.55,9.0);box(scene,"bar stool stem",.09,.52,.09,mat("#5e5146"),x,.27,9.0);}
+ // bedroom: upholstered bed, layered bedding, nightstands and wardrobe.
+ box(scene,"bed frame",3.0,.42,3.65,mat("#765a49"),-2.6,.28,11.8);
+ box(scene,"mattress",2.85,.32,3.45,mat("#eee8df"),-2.6,.62,11.8);
+ box(scene,"duvet",2.82,.2,2.25,mat("#a8b7b0"),-2.6,.84,12.35);
+ for(const x of [-3.35,-1.85])box(scene,"bed pillow",.68,.18,.62,mat("#f5f0e7"),x,.87,10.55);
+ box(scene,"headboard",3.1,1.25,.18,mat("#8b6c58"),-2.6,.9,9.95);
+ for(const x of [-4.55,-.65]){box(scene,"bedside table",.78,.7,.72,mat("#80634d"),x,.35,10.15);box(scene,"bedside lamp base",.24,.08,.24,mat("#9a8066"),x,.75,10.15);box(scene,"bedside lamp shade",.38,.35,.38,mat("#e7d8bd"),x,.96,10.15);}
+ box(scene,"wardrobe",2.6,2.5,.72,mat("#76583f"),3.75,1.25,12.25);
+ for(const x of [3.15,4.35])box(scene,"wardrobe door seam",.025,2.25,.02,mat("#c5a987"),x,1.25,11.87);
+ // bathroom with tiled floor, shower enclosure, vanity and fixtures.
+ for(let x=-5.5;x<5.6;x+=.65)for(let z=14.45;z<17.3;z+=.65)box(scene,"bath tile grout",.012,.008,.62,mat("#d6dfdc"),x,.0,z);
+ box(scene,"shower tray",2.2,.16,2.25,mat("#e6e9e6"),-3.7,.12,15.85);
+ for(const x of [-4.85,-2.55])box(scene,"shower glass",.045,2.35,2.2,new THREE.MeshPhysicalMaterial({color:"#b9d3d3",transparent:true,opacity:.22,roughness:.08}),x,1.25,15.85);
+ box(scene,"shower top rail",2.35,.06,.06,mat("#89999a",.25,.55),-3.7,2.45,15.85);
+ box(scene,"bath vanity",2.0,.82,.72,mat("#8a715e"),1.55,.41,15.1);
+ box(scene,"bath basin",1.45,.18,.58,mat("#f2f1ec",.2),1.55,.91,15.1);
+ const mirror=new THREE.Mesh(new THREE.BoxGeometry(1.55,1.35,.06),new THREE.MeshStandardMaterial({color:"#9fb8bc",metalness:.45,roughness:.15}));mirror.position.set(1.55,1.95,14.72);scene.add(mirror);
+ const toilet=new THREE.Mesh(new THREE.CapsuleGeometry(.34,.32,4,12),mat("#f0eee8"));toilet.scale.set(1,.75,1.2);toilet.position.set(4.25,.4,16.3);scene.add(toilet);
+ // tasteful ceiling spots and framed wall art.
+ for(const z of [6.5,11.3,15.6]){const light=new THREE.PointLight(0xffdfb5,1.25,5);light.position.set(0,2.8,z);scene.add(light);const disc=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,.06,20),mat("#f5e9d2",.35));disc.position.set(0,3.25,z);scene.add(disc);}
+ objects.push(
+  {name:"المطبخ",mesh:scene.children.find(o=>o.name==="kitchen island"),action:"حضّر الطعام",kind:"eat"},
+  {name:"الثلاجة",mesh:scene.children.find(o=>o.name==="fridge"),action:"افتح الثلاجة",kind:"eat"},
+  {name:"السرير",mesh:scene.children.find(o=>o.name==="bed frame"),action:"نم واسترح",kind:"sit"},
+  {name:"خزانة الملابس",mesh:scene.children.find(o=>o.name==="wardrobe"),action:"غيّر ملابسك",kind:"read"},
+  {name:"الحمّام",mesh:scene.children.find(o=>o.name==="bath vanity"),action:"اغسل يديك",kind:"plant"}
+ );
+ obstacles.push({x:-3.35,z:6.05,r:1.1},{x:1.25,z:6.15,r:.7},{x:2.65,z:8.1,r:1.0},{x:-2.6,z:11.8,r:1.65},{x:3.75,z:12.25,r:1.0},{x:-3.7,z:15.85,r:1.0},{x:1.55,z:15.1,r:.9},{x:4.25,z:16.3,r:.65});
+}
 function makeAvatar(){
  const root=new THREE.Group();root.name="Mano-loading";scene.add(root);
  const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.25,.55,5,12),mat("#42677a"));torso.position.y=1;root.add(torso);
@@ -95,13 +151,13 @@ async function upgradeLifeCharacters(){
   document.dispatchEvent(new CustomEvent("mi-sim-assets",{detail:{characters:partner?2:1}}));
  }catch(e){console.warn("MI realistic avatar loading failed",e);document.dispatchEvent(new CustomEvent("mi-sim-assets",{detail:{characters:0,error:String(e?.message||e)}}));}
 }
-function updateCamera(){const dir=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw));camera.position.set(dir.x*zoom,zoom*.95,dir.z*zoom);camera.zoom=10/zoom;camera.lookAt(0,.45,0);camera.updateProjectionMatrix();}
+function updateCamera(){const dir=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw));camera.position.set(dir.x*zoom,zoom*.95,dir.z*zoom);camera.zoom=10/zoom;camera.lookAt(0,.45,6.0);camera.updateProjectionMatrix();}
 function walkTo(p){
- const step=.35,minX=-5.25,minZ=-4.25,nx=31,nz=25;
+ const step=.35,minX=-5.25,minZ=-4.25,nx=31,nz=63;
  const toCell=v=>Math.max(0,Math.min(nx-1,Math.round((v-minX)/step)));
  const toRow=v=>Math.max(0,Math.min(nz-1,Math.round((v-minZ)/step)));
  const point=(x,z)=>new THREE.Vector3(minX+x*step,0,minZ+z*step);
- const blocked=(x,z)=>{const q=point(x,z);return q.x< -5.05||q.x>5.05||q.z< -4.05||q.z>4.05||obstacles.some(o=>Math.hypot(q.x-o.x,q.z-o.z)<o.r+.16);};
+ const blocked=(x,z)=>{const q=point(x,z);return q.x< -5.05||q.x>5.05||q.z< -4.05||q.z>17.0||obstacles.some(o=>Math.hypot(q.x-o.x,q.z-o.z)<o.r+.16);};
  const start={x:toCell(sim.position.x),z:toRow(sim.position.z)},goal={x:toCell(p.x),z:toRow(p.z)};
  if(blocked(goal.x,goal.z)){let best=null,bd=Infinity;for(let z=0;z<nz;z++)for(let x=0;x<nx;x++)if(!blocked(x,z)){const d=(x-goal.x)**2+(z-goal.z)**2;if(d<bd){bd=d;best={x,z};}}if(best){goal.x=best.x;goal.z=best.z;}}
  const key=(x,z)=>x+","+z,open=[{...start,g:0,f:Math.hypot(goal.x-start.x,goal.z-start.z)}],came=new Map(),cost=new Map([[key(start.x,start.z),0]]),closed=new Set();
@@ -114,7 +170,7 @@ function interact(kind){if(!sim)return;moving=false;target=null;const effects={s
 function onTap(ev){const rect=renderer.domElement.getBoundingClientRect();pointer.x=((ev.clientX-rect.left)/rect.width)*2-1;pointer.y=-((ev.clientY-rect.top)/rect.height)*2+1;ray.setFromCamera(pointer,camera);const hits=ray.intersectObjects(scene.children,true);if(!hits.length)return;let obj=hits[0].object;while(obj&&obj.parent!==scene)obj=obj.parent;const found=objects.find(o=>o.mesh===obj||o.mesh?.children?.includes(hits[0].object));if(found){document.dispatchEvent(new CustomEvent("mi-sim-object",{detail:found}));interact(found.kind);return;}if(hits[0].point.y<.2)walkTo(hits[0].point);}
 export function initMISim(element){
  if(ready)return true;if(!element)return false;host=element;
- try{scene=new THREE.Scene();makeRoom();const w=Math.max(320,host.clientWidth),h=Math.max(280,host.clientHeight);const viewWidth=Math.max(13,12*h/w);camera=new THREE.OrthographicCamera(-viewWidth/2,viewWidth/2,(viewWidth*h/w)/2,-(viewWidth*h/w)/2,.1,100);updateCamera();renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:"high-performance"});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.7));renderer.setSize(w,h);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;host.innerHTML="";host.appendChild(renderer.domElement);renderer.domElement.style.cssText="width:100%;height:100%;display:block;touch-action:none";
+ try{scene=new THREE.Scene();makeRoom();makeHouseRooms();const w=Math.max(320,host.clientWidth),h=Math.max(280,host.clientHeight);const viewWidth=Math.max(13,12*h/w);camera=new THREE.OrthographicCamera(-viewWidth/2,viewWidth/2,(viewWidth*h/w)/2,-(viewWidth*h/w)/2,.1,100);updateCamera();renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:"high-performance"});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.7));renderer.setSize(w,h);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;host.innerHTML="";host.appendChild(renderer.domElement);renderer.domElement.style.cssText="width:100%;height:100%;display:block;touch-action:none";
  renderer.domElement.addEventListener("pointerdown",onTap);
  let dragging=false,lastX=0;renderer.domElement.addEventListener("pointerdown",e=>{if(e.pointerType==="mouse"&&e.button===2){dragging=true;lastX=e.clientX;}});renderer.domElement.addEventListener("pointermove",e=>{if(dragging){yaw+=(e.clientX-lastX)*.008;lastX=e.clientX;updateCamera();}});renderer.domElement.addEventListener("pointerup",()=>dragging=false);renderer.domElement.addEventListener("contextmenu",e=>e.preventDefault());
  renderer.domElement.addEventListener("wheel",e=>{zoom=THREE.MathUtils.clamp(zoom+e.deltaY*.008,7,15);updateCamera();},{passive:true});
