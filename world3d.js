@@ -620,6 +620,72 @@ function buildIsland() {
 }
 
 
+
+let interiorGroup = null;
+let insideVilla = false;
+function buildVillaInterior(){
+  if(interiorGroup)return interiorGroup;
+  const g=new THREE.Group();
+  const wall=new THREE.MeshStandardMaterial({color:"#eee6d8",roughness:0.9});
+  const floor=new THREE.MeshStandardMaterial({color:"#b89a78",roughness:0.9});
+  const wood=new THREE.MeshStandardMaterial({color:"#684936",roughness:0.82});
+  const cream=new THREE.MeshStandardMaterial({color:"#e6d9c5",roughness:0.96});
+  const sofa=new THREE.MeshStandardMaterial({color:"#9b7868",roughness:0.95});
+  const glass=new THREE.MeshPhysicalMaterial({color:"#6ea9b7",roughness:0.18,transparent:true,opacity:0.55});
+  const lamp=new THREE.PointLight(0xffd6a0,2.0,10);lamp.position.set(0,2.65,0);g.add(lamp);
+  const addBox=(w,h,d,mat,x,y,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;g.add(m);return m;};
+  addBox(10,0.22,9,floor,0,-0.12,0);
+  addBox(10,3.1,0.22,wall,0,1.45,-4.5);
+  addBox(0.22,3.1,9,wall,-5,1.45,0);
+  addBox(0.22,3.1,9,wall,5,1.45,0);
+  // Front wall is split around a wide open doorway.
+  addBox(3.7,3.1,0.22,wall,-3.15,1.45,4.5);
+  addBox(3.7,3.1,0.22,wall,3.15,1.45,4.5);
+  addBox(3.0,0.55,0.22,wall,0,2.78,4.5);
+  // Living room sofa and low coffee table.
+  addBox(3.1,0.55,0.95,sofa,-2.5,0.35,-1.2);
+  addBox(3.1,1.0,0.22,sofa,-2.5,0.78,-1.58);
+  addBox(0.18,0.65,0.95,wood,-4.0,0.56,-1.2);
+  addBox(0.18,0.65,0.95,wood,-1.0,0.56,-1.2);
+  addBox(1.8,0.16,1.0,wood,-2.5,0.42,0.4);
+  for(const x of [-3.25,-1.75])for(const z of [0.05,0.75])addBox(0.08,0.38,0.08,wood,x,0.19,z);
+  // Media console and large window.
+  addBox(2.2,0.55,0.42,wood,2.5,0.3,-3.65);
+  addBox(2.8,1.45,0.08,glass,2.5,1.8,-4.34);
+  // Dining table and chairs.
+  addBox(1.9,0.12,1.25,wood,2.55,0.9,1.15);
+  for(const x of [1.85,3.25])for(const z of [0.35,1.95]){
+    addBox(0.48,0.12,0.48,sofa,x,0.55,z);
+    addBox(0.48,0.65,0.12,wood,x,0.86,z+0.2);
+  }
+  // Bedroom nook with bed, headboard and bedside tables.
+  addBox(2.3,0.28,2.4,cream,2.45,0.25,-1.45);
+  addBox(2.3,0.55,0.18,wood,2.45,0.62,-2.58);
+  addBox(0.85,0.18,0.55,cream,1.75,0.48,-2.05);
+  addBox(0.85,0.18,0.55,cream,3.15,0.48,-2.05);
+  // Warm ceiling panels and soft practical lights.
+  addBox(9.5,0.12,8.5,cream,0,3.02,0);
+  for(const p of [[-2.5,2.75,-1],[2.6,2.75,1.2]]){
+    const l=new THREE.PointLight(0xffd5a0,1.35,7);l.position.set(p[0],p[1],p[2]);g.add(l);
+    const shade=new THREE.Mesh(new THREE.SphereGeometry(0.18,16,12),new THREE.MeshStandardMaterial({color:"#fff0d0",emissive:"#ffbd72",emissiveIntensity:0.65}));
+    shade.position.set(p[0],p[1]-0.15,p[2]);g.add(shade);
+  }
+  g.visible=false;scene.add(g);interiorGroup=g;return g;
+}
+function enterVilla(){
+  if(insideVilla||!primaryAvatar?.root)return;
+  insideVilla=true;worldRoot.visible=false;buildVillaInterior().visible=true;
+  avatars.forEach((a,i)=>{if(a.root){a.root.position.set(i===0?-1.1:1.1,0,2.9);a.root.rotation.y=Math.PI;}});
+  cameraYaw=Math.PI;smoothedMove={x:0,z:0};moveHeld=false;moveVector={x:0,z:0};
+  scene.background.set("#d7c7ae");if(scene.fog)scene.fog.density=0;
+}
+function exitVilla(){
+  if(!insideVilla)return;
+  insideVilla=false;if(interiorGroup)interiorGroup.visible=false;worldRoot.visible=true;
+  avatars.forEach((a,i)=>{if(a.root){a.root.position.set(i===0?-0.9:0.9,0,7.7);a.root.rotation.y=Math.PI;}});
+  smoothedMove={x:0,z:0};moveHeld=false;moveVector={x:0,z:0};
+  scene.background.set(nightMode?"#101c35":"#a9d0dc");if(scene.fog)scene.fog.density=0.0085;
+}
 function addInteractiveBeachSeats(){
   const wood=new THREE.MeshStandardMaterial({color:"#76513f",roughness:0.86});
   const fabric=new THREE.MeshStandardMaterial({color:"#d8e3d8",roughness:0.96});
@@ -745,6 +811,11 @@ function addIslandControls(interactiveSeats=[]){
   const timeButton=document.createElement('button');timeButton.textContent='🌙 ليل';Object.assign(timeButton.style,{position:'absolute',right:'16px',top:'16px',padding:'10px 14px',borderRadius:'22px',background:'#183b4bdc',border:'1px solid #f5e8c8',color:'#fff',fontSize:'13px',fontWeight:'600',zIndex:'7'});
   timeButton.addEventListener('click',()=>{nightMode=!nightMode;scene.background.set(nightMode?'#101c35':'#a9d0dc');if(scene.fog)scene.fog.color.set(nightMode?'#182744':'#a9d0dc');hemiLight.intensity=nightMode?0.48:1.55;sunLight.intensity=nightMode?0.18:2.35;sunLight.color.set(nightMode?'#7894c5':'#ffe6c7');fillLight.intensity=nightMode?0.32:0.65;fillLight.color.set(nightMode?'#526d9a':'#b8dce8');skySun.visible=!nightMode;skyMoon.visible=nightMode;timeButton.textContent=nightMode?'☀️ نهار':'🌙 ليل';});
   host.appendChild(timeButton);
+  const enter=document.createElement('button');enter.textContent='ادخل البيت';Object.assign(enter.style,{position:'absolute',left:'50%',top:'68%',transform:'translateX(-50%)',padding:'12px 22px',borderRadius:'24px',background:'#76533ddd',border:'1px solid #f5e8c8',color:'#fff',fontSize:'15px',fontWeight:'700',zIndex:'8',display:'none'});host.appendChild(enter);
+  const leave=document.createElement('button');leave.textContent='اخرج إلى الجزيرة';Object.assign(leave.style,{position:'absolute',left:'50%',top:'16px',transform:'translateX(-50%)',padding:'11px 18px',borderRadius:'22px',background:'#76533ddd',border:'1px solid #f5e8c8',color:'#fff',fontSize:'14px',fontWeight:'700',zIndex:'8',display:'none'});host.appendChild(leave);
+  enter.addEventListener('click',enterVilla);leave.addEventListener('click',exitVilla);
+  const checkDoor=()=>{if(!primaryAvatar?.root||insideVilla)return;const p=primaryAvatar.root.position;const dx=p.x-(-2.35*1.55),dz=p.z-(0.1*1.55);enter.style.display=Math.hypot(dx,dz)<3.1?'block':'none';};
+  window.setInterval(()=>{checkDoor();leave.style.display=insideVilla?'block':'none';},250);
   const interact=document.createElement('button');
   interact.textContent='اجلس';
   Object.assign(interact.style,{position:'absolute',left:'50%',bottom:'22px',transform:'translateX(-50%)',padding:'11px 20px',borderRadius:'22px',background:'#8a654ddd',border:'1px solid #f5e8c8',color:'#fff',fontSize:'14px',fontWeight:'700',zIndex:'7',display:'none'});
@@ -852,14 +923,14 @@ export async function initMIWorld(element) {
         const dx=smoothedMove.x/mag*speed*delta;
         const dz=smoothedMove.z/mag*speed*delta;
         const nx=root.position.x+dx,nz=root.position.z+dz;
-        const islandOK=(nx/1.55/7.25)**2+(nz/1.55/6.25)**2<0.79;
+        const islandOK=insideVilla?(Math.abs(nx)<4.45&&Math.abs(nz)<3.95):( (nx/1.55/7.25)**2+(nz/1.55/6.25)**2<0.79 );
         let blocked=false;
-        for(const c of collisionCircles){
+        if(!insideVilla)for(const c of collisionCircles){
           if(c.type==="villa"){
             const rx=nx/1.55-c.x/1.55,rz=nz/1.55-c.z/1.55;
             const lx=rx*Math.cos(c.rotation)-rz*Math.sin(c.rotation);
             const lz=rx*Math.sin(c.rotation)+rz*Math.cos(c.rotation);
-            if(lx>c.minX-0.34&&lx<c.maxX+0.34&&lz>c.minZ-0.34&&lz<c.maxZ+0.34){blocked=true;break;}
+            if(!(Math.abs(lx)<0.92&&lz>1.25&&lz<2.35)&&lx>c.minX-0.34&&lx<c.maxX+0.34&&lz>c.minZ-0.34&&lz<c.maxZ+0.34){blocked=true;break;}
           }else if(Math.hypot(nx-c.x,nz-c.z)<c.r+0.38){blocked=true;break;}
         }
         if(islandOK&&!blocked){
@@ -876,7 +947,7 @@ export async function initMIWorld(element) {
       }else if(primaryAvatar?.root && !isSeated && primaryAvatar.currentAction && !primaryAvatar.currentAction.getClip().name.toLowerCase().includes("idle"))playClip(primaryAvatar,"Idle");
       if(primaryAvatar?.root){
         if(isJumping){jumpOffset+=jumpVelocity*delta;jumpVelocity-=13.5*delta;if(jumpOffset<=0){jumpOffset=0;jumpVelocity=0;isJumping=false;}}
-        avatars.forEach(a=>{if(!a.root)return;const gx=a.root.position.x/1.55,gz=a.root.position.z/1.55;const ground=terrainHeightAt(gx,gz)*1.22+0.08;a.root.position.y=ground+jumpOffset;});
+        avatars.forEach(a=>{if(!a.root)return;const gx=a.root.position.x/1.55,gz=a.root.position.z/1.55;const ground=insideVilla?0:terrainHeightAt(gx,gz)*1.22+0.08;a.root.position.y=ground+jumpOffset;});
       }
       if (shorelineFoam) {
         const tide = 1 + Math.sin(clock.elapsedTime * 0.48) * 0.012;
@@ -896,7 +967,7 @@ export async function initMIWorld(element) {
         positions.needsUpdate = true;
         oceanSurface.geometry.computeVertexNormals();
       }
-      if(primaryAvatar?.root){const p=primaryAvatar.root.position;const b=new THREE.Vector3(p.x-Math.sin(cameraYaw)*6.2,p.y+3.65,p.z-Math.cos(cameraYaw)*6.2);const follow=1-Math.exp(-delta*4.5);camera.position.lerp(b,follow);camera.lookAt(p.x,p.y+1.15,p.z);}else camera.lookAt(0,1.25,0.9);
+      if(primaryAvatar?.root){const p=primaryAvatar.root.position;const distance=insideVilla?4.6:6.2;const b=new THREE.Vector3(p.x-Math.sin(cameraYaw)*distance,p.y+(insideVilla?2.65:3.65),p.z-Math.cos(cameraYaw)*distance);const follow=1-Math.exp(-delta*4.5);camera.position.lerp(b,follow);camera.lookAt(p.x,p.y+1.15,p.z);}else camera.lookAt(0,1.25,0.9);
       renderer.render(scene, camera);
       requestAnimationFrame(render);
     };
