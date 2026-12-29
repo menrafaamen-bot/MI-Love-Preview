@@ -8,6 +8,19 @@ let last=0, clock=new THREE.Clock(), objects=[], obstacles=[], mixers=[], partne
 const ray=new THREE.Raycaster(), pointer=new THREE.Vector2();
 const mat=(color,roughness=.8,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
 const box=(parent,name,w,h,d,material,x,y,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.name=name;m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;};
+async function loadRealFurniture(url,name,x,z,targetWidth,rotationY=0){
+ const loader=new GLTFLoader();
+ const gltf=await loader.loadAsync(url);
+ const root=gltf.scene;root.name=name;root.updateMatrixWorld(true);
+ const bounds=new THREE.Box3().setFromObject(root),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
+ const scale=targetWidth/Math.max(size.x,size.z);
+ root.scale.setScalar(scale);
+ root.rotation.y=rotationY;
+ root.position.set(x-center.x*scale, -bounds.min.y*scale, z-center.z*scale);
+ root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true; if(o.material){o.material.envMapIntensity=1;}}});
+ scene.add(root);
+ return root;
+}
 function makeRoom(){
  scene=new THREE.Scene();scene.background=new THREE.Color("#c8d4d0");scene.fog=new THREE.Fog("#c8d4d0",18,34);
  scene.add(new THREE.HemisphereLight(0xf1f5ff,0x77665a,2.0));
@@ -62,6 +75,8 @@ function makeRoom(){
  // interactive objects register
  objects=[{name:"الأريكة",mesh:sofa,action:"اجلس",kind:"sit"},{name:"التلفاز",mesh:scene.children.find(o=>o.name==="television"),action:"شاهد التلفاز",kind:"tv"},{name:"طاولة القهوة",mesh:table,action:"تفاعل",kind:"coffee"},{name:"مكتبة الكتب",mesh:scene.children.find(o=>o.name==="bookcase"),action:"اقرأ كتاباً",kind:"read"},{name:"نبات الزينة",mesh:pot,action:"اسقِ النبتة",kind:"plant"},{name:"طاولة الطعام",mesh:scene.children.find(o=>o.name==="dining table"),action:"تناول الطعام",kind:"eat"}];
  obstacles=[{x:0,z:-2.65,r:1.35},{x:-3.7,z:.3,r:.9},{x:4.95,z:-3.75,r:.75},{x:3.8,z:3.25,r:.9}];
+ scene.remove(sofa);
+ loadRealFurniture("https://cdn.mint.gg/owned-artifacts/d1d3217efc8735f9a2af1183b753145da02687d98370f3b348793dca1dc645bc","real-sofa",0,-2.65,3.1).then(model=>{objects[0].mesh=model;document.dispatchEvent(new CustomEvent("mi-sim-assets",{detail:{furniture:["sofa"]}}));}).catch(e=>console.warn("Real sofa model could not load",e));
  makeAvatar();
 }
 function makeHouseRooms(){
