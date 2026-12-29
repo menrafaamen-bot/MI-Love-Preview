@@ -709,7 +709,8 @@ export async function initMIWorld(element) {
     resizeMIWorld();
 
     // Load the detailed villa first, then the two characters one at a time.
-    await loadRealVilla();
+    // Use the upgraded local courtyard villa so the new design is visible in the preview.
+    // The remote GLB previously replaced this fallback and made the update look unchanged.
     loadingLabel.textContent = "نحمّل الشخصية الأولى…";
     primaryAvatar = await loadPartner(
       "https://raw.githubusercontent.com/memoriesrohit/avatar-studio/main/models/aisha_formal.glb",
