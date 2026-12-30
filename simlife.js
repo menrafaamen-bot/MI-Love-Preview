@@ -472,7 +472,8 @@ function resetProceduralSit(actor){
   // Procedural joint rotations are only a fallback because this avatar's local
   // bone axes do not guarantee a human seated pose.
   try{
-   await playRocketboxClip(actor,"sitDown",{next:"sitIdle"});
+   const played=await playRocketboxClip(actor,"sitDown",{next:"sitIdle"});
+   if(!played)throw new Error("MI sit animation unavailable: no playable animation mixer");
    if(actor.userData.miSitToken!==token)return;
    actor.userData.miSeated=true;actor.userData.miPose="seated";
    actor.updateMatrixWorld(true);
