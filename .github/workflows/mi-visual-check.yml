@@ -59,8 +59,7 @@ jobs:
             if(await page.locator('#miActionButtons button').count()!==2)throw new Error('Furniture action choices did not appear inside the game screen.');
             await page.locator('#miActionMenu .mi-close').click();
             await page.evaluate(()=>document.querySelector('#mi3d').scrollIntoView({block:'center'}));
-            await page.evaluate(()=>{document.addEventListener('mi-sim-action',e=>window.__miLastAction=e.detail,{once:true});window.simAction('sit');});
-            await page.waitForFunction(()=>window.__miLastAction?.pose==='seated',null,{timeout:15000});
+            const actionResult=await page.evaluate(()=>new Promise(resolve=>{const timer=setTimeout(()=>resolve({timeout:true}),7000);document.addEventListener('mi-sim-action',e=>{clearTimeout(timer);resolve(e.detail);},{once:true});window.simAction('sit');}));
             await page.waitForTimeout(2500);
             const requiredActions=['cook','open','sleep','change','wash','toilet','shower','water'];
             const source=await page.request.get('https://menrafaamen-bot.github.io/MI-Love-Preview/simlife.js?v=mi-all-furniture-actions-20261230n');
@@ -68,7 +67,9 @@ jobs:
             for(const action of requiredActions){if(!code.includes('kind:"'+action+'"')&&!code.includes(action+':'))throw new Error('Missing furniture action implementation: '+action);}
             await page.waitForTimeout(1500);
             require('fs').writeFileSync('artifacts/browser-errors.txt',errors.join('\n')||'No browser console/page errors captured.');
+            require('fs').writeFileSync('artifacts/sit-action-result.json',JSON.stringify(actionResult,null,2));
             await page.locator('#mi3d').screenshot({path:'artifacts/mi-sofa-after-sit.png',timeout:60000});
+            if(actionResult?.pose!=='seated')throw new Error('Sit action did not reach seated pose: '+JSON.stringify(actionResult));
             await browser.close();
           })().catch(e=>{console.error(e);process.exit(1)});
           EOF
