@@ -32,6 +32,7 @@ jobs:
             page.on('pageerror',e=>errors.push(String(e)));
             page.on('console',m=>{if(m.type()==='error'||m.type()==='warning'||m.text().includes('MI avatar bone diagnostic'))errors.push('['+m.type()+'] '+m.text());});
             await page.goto('https://menrafaamen-bot.github.io/MI-Love-Preview/?visual-check='+Date.now(),{waitUntil:'domcontentloaded',timeout:90000});
+            await page.waitForFunction(()=>typeof window.previewMI==='function'&&typeof window.show==='function',{timeout:30000}).catch(()=>{throw new Error('MI entry script did not initialize: '+errors.join(' | '));});
             const expected='mi-collision-bounds-20261230aa';
             let latest=false;
             for(let i=0;i<18;i++){
