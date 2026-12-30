@@ -443,14 +443,15 @@ export function interactMISimObject(kind){
  const bounds=new THREE.Box3().setFromObject(found.mesh),center=bounds.getCenter(new THREE.Vector3()),size=bounds.getSize(new THREE.Vector3());
  pendingAction=kind;
  if(kind==="sit"&&found.name==="الأريكة"){
-  // Seat directly at the cushion center: imported furniture collision boxes can
-  // otherwise stop the approach path before the sit action is ever triggered.
+  // The sofa faces the living area (+Z). Place the avatar on the actual
+  // cushion surface, not at the sofa's bounding-box center, and face outward
+  // toward the coffee table rather than into the sofa back.
   const seatZ=center.z+size.z*.08;
   actor.userData.miSeatAnchor=null;
   target=null;moving=false;pendingAction=null;
   resetProceduralSit(actor);
   actor.position.set(center.x,0,seatZ);
-  actor.rotation.y=Math.PI;
+  actor.rotation.y=0;
   interact("sit");
  }else{
   actor.userData.miSeatAnchor=null;
