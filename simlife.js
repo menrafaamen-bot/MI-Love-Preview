@@ -243,35 +243,28 @@ function setAvatarPose(actor,kind){
  if(mixer)mixer.stopAllAction();
  if(!actor.userData.miBasePose){
   const bones=[];actor.traverse(node=>{if(node.isBone)bones.push(node);});
-  actor.userData.miBasePose={scale:actor.scale.clone(),bones:bones.map(b=>({bone:b,rotation:b.rotation.clone(),position:b.position.clone()}))};
+  actor.userData.miBasePose={scale:actor.scale.clone(),bones:bones.map(b=>({bone:b,rotation:b.rotation.clone()}))};
  }
  const base=actor.userData.miBasePose;
  actor.scale.copy(base.scale);
- for(const item of base.bones){item.bone.rotation.copy(item.rotation);item.bone.position.copy(item.position);}
+ for(const item of base.bones)item.bone.rotation.copy(item.rotation);
  actor.userData.miPose=sit?"sitting":"standing";
  if(sit){
-  const norm=s=>s.toLowerCase().replace(/[^a-z0-9]/g,"");
-  const find=(patterns)=>base.bones.find(x=>patterns.some(re=>re.test(norm(x.bone.name))));
-  const lh=find([/leftupleg/,/leftthigh/,/thighl/]),rh=find([/rightupleg/,/rightthigh/,/thighr/]);
-  const lk=find([/leftleg$/, /leftlowerleg/,/calfl/]),rk=find([/rightleg$/, /rightlowerleg/,/calfr/]);
-  const spine=find([/spine1$/, /spine$/, /chest/]);
-  const la=find([/leftarm$/, /leftupperarm/,/upperarml/]),ra=find([/rightarm$/, /rightupperarm/,/upperarmr/]);
-  const lf=find([/leftforearm/,/leftlowerarm/,/forearml/]),rf=find([/rightforearm/,/rightlowerarm/,/forearmr/]);
-  const hips=find([/^hips$/, /^pelvis$/]);
+  // Mixamo character assets use the "mixamorig:" bone-name prefix.
+  const find=suffix=>base.bones.find(x=>new RegExp(suffix+"$","i").test(x.bone.name));
+  const lh=find("LeftUpLeg"),rh=find("RightUpLeg"),lk=find("LeftLeg"),rk=find("RightLeg");
+  const spine=find("Spine"),spine1=find("Spine1"),la=find("LeftArm"),ra=find("RightArm"),le=find("LeftForeArm"),re=find("RightForeArm");
   if(lh&&rh&&lk&&rk){
-   lh.bone.rotation.x=lh.rotation.x-1.22;rh.bone.rotation.x=rh.rotation.x-1.22;
-   lk.bone.rotation.x=lk.rotation.x+1.38;rk.bone.rotation.x=rk.rotation.x+1.38;
-   if(hips)hips.bone.position.y=hips.position.y-.10;
+   lh.bone.rotation.x=lh.rotation.x-1.12;rh.bone.rotation.x=rh.rotation.x-1.12;
+   lk.bone.rotation.x=lk.rotation.x+1.32;rk.bone.rotation.x=rk.rotation.x+1.32;
    if(spine)spine.bone.rotation.x=spine.rotation.x-.10;
-   // Bring both arms down and bend the elbows so they rest naturally near the lap.
-   if(la)la.bone.rotation.z=la.rotation.z+.42;
-   if(ra)ra.bone.rotation.z=ra.rotation.z-.42;
-   if(lf)lf.bone.rotation.x=lf.rotation.x-.82;
-   if(rf)rf.bone.rotation.x=rf.rotation.x-.82;
-  }else{
-   console.warn("MI sitting pose unavailable; detected rig bones:",base.bones.map(x=>x.bone.name));
-   actor.userData.miPose="standing";
-  }
+   if(spine1)spine1.bone.rotation.x=spine1.rotation.x-.06;
+   // Lower both upper arms from the spread rest pose and bend elbows toward the lap.
+   if(la)la.bone.rotation.z=la.rotation.z-.62;
+   if(ra)ra.bone.rotation.z=ra.rotation.z+.62;
+   if(le)le.bone.rotation.x=le.rotation.x-.28;
+   if(re)re.bone.rotation.x=re.rotation.x-.28;
+  }else{console.warn("MI sitting pose unavailable: required leg bones not found");actor.userData.miPose="standing";}
  }else if(mixer){
   const idle=(actor.userData.miClips||[]).find(a=>/idle|standing/i.test(a.name));
   if(idle)mixer.clipAction(idle).reset().play();
