@@ -299,9 +299,11 @@ async function getRocketboxClip(actor,move){
  if(!sourceBones.length)throw new Error("Rocketbox source bones missing: "+move);
  const names={};
  for(const [targetName,sourceName] of Object.entries(rocketboxRigNames))names["mixamorig:"+targetName]=sourceName;
- // Retarget from the FBX scene root (the animation files contain a skeleton, not a skinned mesh).
- // Bind the resulting .bones[...] tracks to the actual SkinnedMesh, not the outer avatar Group.
- const clip=retargetClip(targetMesh,source,source.animations[0],{names,hip:"Bip01 Pelvis",fps:30,useFirstFramePosition:false});
+ // Animation-only FBX files expose a bone hierarchy but no SkinnedMesh.
+ // retargetClip requires a Skeleton for its source, not the FBX Group root.
+ // Bind the generated .bones[...] tracks to the avatar SkinnedMesh.
+ const sourceSkeleton=new THREE.Skeleton(sourceBones);
+ const clip=retargetClip(targetMesh,sourceSkeleton,source.animations[0],{names,hip:"Bip01 Pelvis",fps:30,useFirstFramePosition:false});
  clip.name="RB_"+move;
  actor.userData.miRocketboxTargetMesh=targetMesh;
  actor.userData.miRocketboxClips[move]=clip;
