@@ -93,7 +93,7 @@ function makeRoom(){
  box(scene,"dining table",1.8,.12,1.25,mat("#89674b"),3.8,.8,3.25);
  for(const x of [3.1,4.5])for(const z of [2.8,3.7]){box(scene,"chair seat",.62,.16,.62,mat("#8b6c52"),x,.48,z);box(scene,"chair back",.62,.75,.12,mat("#9a795d"),x,.88,z+.25);}
  // interactive objects register
- objects=[{name:"الأريكة",mesh:sofa,action:"اجلس",kind:"sit"},{name:"التلفاز",mesh:scene.children.find(o=>o.name==="television"),action:"شاهد التلفاز",kind:"tv"},{name:"طاولة القهوة",mesh:table,action:"تفاعل",kind:"coffee"},{name:"مكتبة الكتب",mesh:scene.children.find(o=>o.name==="bookcase"),action:"اقرأ كتاباً",kind:"read"},{name:"نبات الزينة",mesh:pot,action:"اسقِ النبتة",kind:"plant"},{name:"طاولة الطعام",mesh:scene.children.find(o=>o.name==="dining table"),action:"تناول الطعام",kind:"eat"}];
+ objects=[{name:"الأريكة",mesh:sofa,actions:[{label:"اجلس واسترخِ",kind:"sit"},{label:"شاهد التلفاز",kind:"tv"},{label:"تحدث مع إيمان",kind:"social"}]},{name:"التلفاز",mesh:scene.children.find(o=>o.name==="television"),actions:[{label:"شاهد التلفاز",kind:"tv"}]},{name:"طاولة القهوة",mesh:table,actions:[{label:"اشرب القهوة",kind:"coffee"},{label:"رتّب الطاولة",kind:"read"}]},{name:"مكتبة الكتب",mesh:scene.children.find(o=>o.name==="bookcase"),actions:[{label:"اقرأ كتاباً",kind:"read"}]},{name:"نبات الزينة",mesh:pot,actions:[{label:"اسقِ النبتة",kind:"water"}]},{name:"طاولة الطعام",mesh:scene.children.find(o=>o.name==="dining table"),actions:[{label:"تناول الطعام",kind:"eat"},{label:"اجلس للطعام",kind:"sit"}]}];
  obstacles=[{x:0,z:-2.65,r:1.85},{x:0,z:-.25,r:1.25},{x:-3.7,z:.3,r:1.05},{x:4.95,z:-3.75,r:.9},{x:3.8,z:3.25,r:1.05},{x:-5,z:-3.1,r:.48},{x:4.5,z:1.4,r:.48}];
  
  makeAvatar();
@@ -145,15 +145,7 @@ function makeHouseRooms(){
  const toilet=new THREE.Mesh(new THREE.CapsuleGeometry(.34,.32,4,12),mat("#f0eee8"));toilet.scale.set(1,.75,1.2);toilet.position.set(4.25,.4,16.3);scene.add(toilet);
  // tasteful ceiling spots and framed wall art.
  for(const z of [6.5,11.3,15.6]){const light=new THREE.PointLight(0xffdfb5,1.25,5);light.position.set(0,2.8,z);scene.add(light);const disc=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,.06,20),mat("#f5e9d2",.35));disc.position.set(0,3.25,z);scene.add(disc);}
- objects.push(
-  {name:"المطبخ",mesh:scene.children.find(o=>o.name==="kitchen island"),action:"حضّر الطعام",kind:"eat"},
-  {name:"الثلاجة",mesh:scene.children.find(o=>o.name==="fridge"),action:"افتح الثلاجة",kind:"eat"},
-  {name:"السرير",mesh:scene.children.find(o=>o.name==="bed frame"),action:"نم واسترح",kind:"sit"},
-  {name:"خزانة الملابس",mesh:scene.children.find(o=>o.name==="wardrobe"),action:"غيّر ملابسك",kind:"read"},
-  {name:"الحمّام",mesh:scene.children.find(o=>o.name==="bath vanity"),action:"اغسل يديك",kind:"plant"},
-  {name:"المرحاض",mesh:null,action:"استخدم المرحاض",kind:"plant"},
-  {name:"حوض الاستحمام",mesh:null,action:"استحم",kind:"plant"}
- );
+ objects.push({name:"المطبخ",mesh:scene.children.find(o=>o.name==="kitchen island"),actions:[{label:"حضّر الطعام",kind:"cook"},{label:"تناول وجبة",kind:"eat"}]},{name:"الثلاجة",mesh:scene.children.find(o=>o.name==="fridge"),actions:[{label:"افتح الثلاجة",kind:"open"},{label:"خذ شيئاً للأكل",kind:"eat"}]},{name:"السرير",mesh:scene.children.find(o=>o.name==="bed frame"),actions:[{label:"نم واسترح",kind:"sleep"},{label:"اجلس على السرير",kind:"sit"}]},{name:"خزانة الملابس",mesh:scene.children.find(o=>o.name==="wardrobe"),actions:[{label:"غيّر ملابسك",kind:"change"}]},{name:"الحمّام",mesh:scene.children.find(o=>o.name==="bath vanity"),actions:[{label:"اغسل يديك",kind:"wash"}]},{name:"المرحاض",mesh:null,actions:[{label:"استخدم المرحاض",kind:"toilet"}]},{name:"حوض الاستحمام",mesh:null,actions:[{label:"استحم",kind:"shower"}]});
  // Replace primitive room blockouts with complete realistic CC0 GLB assets.
  const replaceWithGLB=async(url,name,x,z,targetWidth,removeNames,rotationY=0)=>{
   try{
@@ -370,7 +362,7 @@ function resetProceduralSit(actor){
  actor.userData.miPose="standing";
 }async function setAvatarPose(actor,kind){
  if(!actor)return;
- const clipByAction={tv:"Think",read:"Think",coffee:"Drink",social:"Talk",wave:"Wave",laugh:"Laugh",cheer:"Cheer",phone:"Phone",eat:"Idle",plant:"Idle"};
+ const clipByAction={tv:"Think",read:"Think",coffee:"Drink",social:"Talk",wave:"Wave",laugh:"Laugh",cheer:"Cheer",phone:"Phone",eat:"Idle",cook:"Idle",open:"Idle",sleep:"Idle",change:"Idle",wash:"Idle",toilet:"Idle",shower:"Idle",water:"Idle",plant:"Idle"};
  if(kind==="sit"){
   // Apply a deterministic seated pose directly. The external FBX retarget
   // animation freezes on this avatar rig, so do not wait on a mixer event.
@@ -398,7 +390,7 @@ function resetProceduralSit(actor){
 function interact(kind){
  if(!sim)return;
  pendingAction=null;moving=false;target=null;
- const effects={sit:{energy:3,fun:1},tv:{fun:16,energy:2},read:{fun:9,social:1},plant:{hygiene:5},eat:{hunger:22,social:1},coffee:{fun:2},social:{social:14,fun:5}};
+ const effects={sit:{energy:3,fun:1},tv:{fun:16,energy:2},read:{fun:9,social:1},plant:{hygiene:5},water:{hygiene:2,fun:2},eat:{hunger:22,social:1},cook:{hunger:8,fun:3},open:{fun:1},sleep:{energy:24},change:{hygiene:4,fun:2},wash:{hygiene:14},toilet:{hygiene:3},shower:{hygiene:24,energy:2},coffee:{fun:2},social:{social:14,fun:5}};
  const e=effects[kind]||{};for(const k in e)needs[k]=Math.min(100,needs[k]+e[k]);
  const actor=activeAvatar||sim;
  if(actor){setAvatarPose(actor,kind);actor.userData.miAction=kind;actor.userData.miActionUntil=performance.now()+1800;}
