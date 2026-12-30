@@ -60,6 +60,9 @@ function makeRoom(){
  for(const x of [-.95,0,.95]){box(sofa,"seat cushion",.92,.16,.82,mat("#929b91"),x,.69,.08);const p=box(sofa,"throw pillow",.48,.48,.18,mat(x===0?"#c39b77":"#b4a18d"),x,.98,-.2);p.rotation.z=(x-.3)*.12;}
  // coffee table and decor
  const table=new THREE.Group();table.name="coffee table";table.position.set(0,0,-.25);scene.add(table);
+ // Explicit collision footprint for the locally-built coffee table (not a GLB asset).
+ // Include the tabletop and legs so the avatar cannot walk through or under it.
+ rectObstacles.push({minX:-1.11,maxX:1.11,minZ:-.86,maxZ:.36});
  box(table,"table top",2.05,.14,1.05,mat("#73523d"),0,.62,0);
  for(const x of [-.83,.83])for(const z of [-.37,.37])box(table,"table leg",.09,.58,.09,mat("#594333"),x,.29,z);
  box(table,"book",.48,.055,.34,mat("#d9d0c0"),-.42,.72,.08);
