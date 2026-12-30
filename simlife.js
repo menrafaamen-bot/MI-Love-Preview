@@ -414,7 +414,7 @@ export async function interactMISimObject(kind){
    return;
   }
   const away=actor.position.clone().sub(center);away.y=0;if(away.lengthSq()<.01)away.set(0,0,1);away.normalize();
-  walkTo(center.addScaledVector(away,Math.max(size.x,size.z)*.5+.85));
+  walkTo(found.approachAnchor?.clone()||center.addScaledVector(away,Math.max(size.x,size.z)*.5+.85));
   if(!moving){pendingAction=null;interact(kind);}
  }
  document.dispatchEvent(new CustomEvent("mi-sim-action-start",{detail:{object:found.name,kind}}));
