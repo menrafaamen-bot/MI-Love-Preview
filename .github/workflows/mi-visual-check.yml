@@ -32,20 +32,21 @@ jobs:
             page.on('pageerror',e=>errors.push(String(e)));
             page.on('console',m=>errors.push('['+m.type()+'] '+m.text()));
             await page.goto('https://menrafaamen-bot.github.io/MI-Love-Preview/?visual-check='+Date.now(),{waitUntil:'domcontentloaded',timeout:90000});
-            const expected='mi-in-game-controls-20261230o';
+            const expected='overlay-outside-canvas-20261230p';
             let latest=false;
             for(let i=0;i<18;i++){
-              latest=await page.evaluate(v=>performance.getEntriesByType('resource').some(e=>e.name.includes(v)),expected);
+              latest=await page.locator('.mi-game-screen[data-mi-layout="'+expected+'"] .mi-game-pad button').count().then(n=>n>0).catch(()=>false);
               if(latest)break;
               await page.waitForTimeout(5000);
               await page.reload({waitUntil:'domcontentloaded',timeout:90000});
             }
-            if(!latest)throw new Error('Latest MI simulation module was not deployed; refusing to test stale code.');
+            if(!latest)throw new Error('Latest MI game-screen layout was not deployed; refusing to test stale HTML.');
             await page.bringToFront();
             await page.getByRole('button',{name:/معاينة MI بدون حساب/}).click({timeout:30000});
             await page.getByRole('button',{name:/عالمنا/}).click({timeout:30000});
             await page.locator('#mi3d canvas').waitFor({state:'visible',timeout:60000});
             await page.waitForTimeout(18000);
+            await page.locator('#mi3d').screenshot({path:'artifacts/mi-before-interaction.png',timeout:60000});
             for (const selector of ['.mi-game-pad button','.mi-game-top button']) {
               const controls=page.locator(selector);
               if(await controls.count()===0)throw new Error('Missing in-game control group: '+selector);
