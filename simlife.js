@@ -6,7 +6,7 @@ import { FBXLoader } from "three/addons/loaders/FBXLoader.js";
 import { retargetClip } from "three/addons/utils/SkeletonUtils.js";
 
 let host, scene, camera, renderer, raf, observer, ready=false, ktx2Loader=null;
-let sim, selected="mano", target=null, moving=false, waypoints=[], pendingAction=null, yaw=0, zoom=10;
+let sim, selected="mano", target=null, moving=false, waypoints=[], pendingAction=null, yaw=0, zoom=10, cameraPitch=.397;
 let needs={hunger:82,energy:76,hygiene:88,fun:72,social:80};
 let last=0, clock=new THREE.Clock(), objects=[], obstacles=[], rectObstacles=[], mixers=[], partner=null, activeAvatar=null, selectedObject=null;
 const ray=new THREE.Raycaster(), pointer=new THREE.Vector2();
@@ -275,7 +275,7 @@ async function upgradeLifeCharacters(){
   document.dispatchEvent(new CustomEvent("mi-sim-assets",{detail:{characters:partner?2:1}}));
  }catch(e){console.warn("MI realistic avatar loading failed",e);document.dispatchEvent(new CustomEvent("mi-sim-assets",{detail:{characters:0,error:String(e?.message||e)}}));}
 }
-function updateCamera(){const actor=activeAvatar||sim;const focus=new THREE.Vector3(actor?.position.x??0,1.18,(actor?.position.z??0)+.45);const dir=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw));camera.position.set(focus.x+dir.x*zoom,focus.y+zoom*.42,focus.z+dir.z*zoom);camera.lookAt(focus);camera.updateProjectionMatrix();}
+function updateCamera(){const actor=activeAvatar||sim;const focus=new THREE.Vector3(actor?.position.x??0,1.18,(actor?.position.z??0)+.45);const horizontal=Math.cos(cameraPitch)*zoom;const dir=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw));camera.position.set(focus.x+dir.x*horizontal,focus.y+Math.sin(cameraPitch)*zoom,focus.z+dir.z*horizontal);camera.lookAt(focus);camera.updateProjectionMatrix();}
 function walkTo(p){
  const actor=activeAvatar||sim;if(!actor||!p)return;
  const destination=new THREE.Vector3(THREE.MathUtils.clamp(p.x,-4.9,4.9),0,THREE.MathUtils.clamp(p.z,-3.9,16.8));
