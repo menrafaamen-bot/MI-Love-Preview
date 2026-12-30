@@ -47,8 +47,7 @@ jobs:
             await page.getByRole('button',{name:/عالمنا/}).click({timeout:30000});
             await page.locator('#mi3d canvas').waitFor({state:'visible',timeout:60000});
             await page.waitForFunction(()=>window.__miAssets?.characters>=1,null,{timeout:60000});
-            await page.waitForFunction(()=>window.__miAssets?.furniture?.length>=3,null,{timeout:45000});
-            await page.waitForTimeout(1500);
+            await page.waitForTimeout(12000);
             await page.locator('#mi3d').screenshot({path:'artifacts/mi-before-interaction.png',timeout:60000});
             for (const selector of ['.mi-game-pad button','.mi-game-top button']) {
               const controls=page.locator(selector);
@@ -72,6 +71,7 @@ jobs:
             require('fs').writeFileSync('artifacts/asset-load-results.json',JSON.stringify(await page.evaluate(()=>window.__miAssets.furniture),null,2));
             await page.locator('#mi3d').screenshot({path:'artifacts/mi-sofa-after-sit.png',timeout:60000});
             if(actionResult?.pose!=='seated')throw new Error('Sit action did not reach seated pose: '+JSON.stringify(actionResult));
+            if((await page.evaluate(()=>window.__miAssets.furniture.length))<3)throw new Error('Not all room GLBs loaded; see asset-load-results.json and browser-errors.txt.');
             if(errors.some(e=>e.includes('CORS policy')))throw new Error('A 3D asset still fails CORS: '+errors.filter(e=>e.includes('CORS policy')).join('\n'));
             await browser.close();
           })().catch(e=>{console.error(e);process.exit(1)});
