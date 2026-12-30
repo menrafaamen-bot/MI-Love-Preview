@@ -246,22 +246,36 @@ function onTap(ev){
  const actor=activeAvatar||sim;
  const avatarHits=ray.intersectObjects([sim,partner].filter(Boolean),true);
  const hitList=ray.intersectObjects(objects.map(o=>o.mesh).filter(Boolean),true);
- const objectHit=hitList[0]||null;
+ let objectHit=hitList[0]||null, objectFound=null;
+ if(objectHit){
+  let node=objectHit.object;
+  while(node&&node!==scene&&!objectFound){objectFound=objects.find(o=>o.mesh===node);node=node.parent;}
+  if(!objectFound)objectFound=objects.find(o=>o.mesh&&new THREE.Box3().setFromObject(o.mesh).containsPoint(objectHit.point));
+ }
+ // Fallback hit testing against each furniture's world-space bounds. This keeps taps reliable
+ // on mobile even when a grouped/model mesh does not produce a usable triangle intersection.
+ for(const item of objects){
+  if(!item.mesh)continue;
+  item.mesh.updateMatrixWorld(true);
+  const bounds=new THREE.Box3().setFromObject(item.mesh);
+  if(bounds.isEmpty())continue;
+  bounds.expandByScalar(.12);
+  const point=new THREE.Vector3();
+  if(ray.ray.intersectBox(bounds,point)){
+   const distance=ray.ray.origin.distanceTo(point);
+   if(!objectHit||distance<objectHit.distance){objectHit={object:item.mesh,point,distance};objectFound=item;}
+  }
+ }
  const avatarHit=avatarHits[0]||null;
  // Select the nearest visible target; a character behind furniture must not swallow the furniture tap.
  if(avatarHit&&(!objectHit||avatarHit.distance<objectHit.distance)){
   let node=avatarHit.object;
   while(node&&node!==scene){if(node===sim||node===partner){activeAvatar=node;selected=node===partner?"eman":"mano";document.dispatchEvent(new CustomEvent("mi-sim-select",{detail:{id:selected}}));return;}node=node.parent;}
  }
- if(objectHit){
-  let node=objectHit.object,found=null;
-  while(node&&node!==scene&&!found){found=objects.find(o=>o.mesh===node);node=node.parent;}
-  if(!found)found=objects.find(o=>o.mesh&&new THREE.Box3().setFromObject(o.mesh).containsPoint(objectHit.point));
-  if(found&&actor){
-   selectedObject=found;
-   document.dispatchEvent(new CustomEvent("mi-sim-object",{detail:found}));
-   return;
-  }
+ if(objectHit&&objectFound&&actor){
+  selectedObject=objectFound;
+  document.dispatchEvent(new CustomEvent("mi-sim-object",{detail:objectFound}));
+  return;
  }
  const ground=new THREE.Plane(new THREE.Vector3(0,1,0),0),point=new THREE.Vector3();
  if(ray.ray.intersectPlane(ground,point))walkTo(point);
