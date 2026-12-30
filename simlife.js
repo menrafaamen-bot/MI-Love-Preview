@@ -302,7 +302,7 @@ function playLifeClip(actor,name,fade=.28){
 }
 function rocketboxSex(actor){return actor===partner||actor?.name==="Eman"?"f":"m";}
 function rocketboxPath(actor,move){
- const sex=rocketboxSex(actor),folder=move==="sitIdle"||move==="drink"||move==="phone"||move==="talk"||move==="wave"||move==="read"||move==="crouch"?"all_animations_max_motextr_static":"all_animations_max_motextr_xyz";
+ const sex=rocketboxSex(actor),folder=move==="sitIdle"||move==="drink"||move==="phone"||move==="talk"||move==="wave"||move==="read"||move==="crouch"||move==="crouchWork"||move==="work"||move==="laugh"||move==="cheer"?"all_animations_max_motextr_static":"all_animations_max_motextr_xyz";
  const files={
   sitDown:sex+"_sit_down_chair_01.max.fbx",
   standUp:sex+"_sit_stand_up_chair_01.max.fbx",
