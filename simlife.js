@@ -244,7 +244,7 @@ export function initMISim(element){
  const render=()=>{raf=requestAnimationFrame(render);const dt=Math.min(clock.getDelta(),.05);for(const mixer of mixers)mixer.update(dt);if(moving&&waypoints.length){const actor=activeAvatar||sim;const d=waypoints[0].clone().sub(actor.position);d.y=0;if(d.length()<.1){waypoints.shift();if(!waypoints.length){moving=false;target=null;if(pendingAction){const action=pendingAction;pendingAction=null;interact(action);}}}else{d.normalize();actor.position.addScaledVector(d,dt*2.1);actor.rotation.y=Math.atan2(d.x,d.z);}}renderer.render(scene,camera);};render();ready=true;return true;
  }catch(e){console.error("MI sim init",e);return false;}
 }
-export function moveMISim(dx,dz){if(!sim)return;walkTo(sim.position.clone().add(new THREE.Vector3(dx,0,dz).multiplyScalar(1.8)));}
+export function moveMISim(dx,dz){const actor=activeAvatar||sim;if(!actor)return;walkTo(actor.position.clone().add(new THREE.Vector3(dx,0,dz).multiplyScalar(1.8)));}
 export function doMISimAction(kind){interact(kind);}
 export function selectMISim(id){selected=id;document.dispatchEvent(new CustomEvent("mi-sim-select",{detail:{id}}));}
 export function disposeMISim(){if(raf)cancelAnimationFrame(raf);observer?.disconnect();renderer?.dispose();ready=false;}
