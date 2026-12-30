@@ -454,10 +454,20 @@ function resetProceduralSit(actor){
  if(!actor)return;
  if(kind==="sit"){
   const token=(actor.userData.miSitToken||0)+1;actor.userData.miSitToken=token;
-  resetProceduralSit(actor);actor.userData.miSeated=true;actor.userData.miPose="seated";
-  try{await playRocketboxClip(actor,"sitDown",{next:"sitIdle"});if(actor.userData.miSitToken!==token)return;actor.userData.miSeated=true;actor.userData.miPose="seated";return;}
-  catch(err){if(actor.userData.miSitToken!==token)return;console.warn("MI native chair animation unavailable",err);}
-  if(!applyProceduralSit(actor)){actor.userData.miSeated=false;actor.userData.miPose="standing";playLifeClip(actor,"Idle",.2);console.error("MI seated pose unavailable");}
+  resetProceduralSit(actor);
+  // Apply a deterministic seated pose first. The Rocketbox clip can load while
+  // its FBX tracks still fail to bind to this avatar, producing a false "sit".
+  if(applyProceduralSit(actor)){actor.userData.miPose="seated";return;}
+  try{
+   await playRocketboxClip(actor,"sitDown",{next:"sitIdle"});
+   if(actor.userData.miSitToken!==token)return;
+   actor.userData.miSeated=true;actor.userData.miPose="seated";return;
+  }catch(err){
+   if(actor.userData.miSitToken!==token)return;
+   actor.userData.miSeated=false;actor.userData.miPose="standing";
+   playLifeClip(actor,"Idle",.2);
+   console.error("MI seated pose unavailable",err);
+  }
   return;
  }
  if(kind==="sleep"){
