@@ -156,15 +156,8 @@ function makeHouseRooms(){
  // tasteful ceiling spots and framed wall art.
  for(const z of [6.5,11.3,15.6]){const light=new THREE.PointLight(0xffdfb5,1.25,5);light.position.set(0,2.8,z);scene.add(light);const disc=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,.06,20),mat("#f5e9d2",.35));disc.position.set(0,3.25,z);scene.add(disc);}
  objects.push({name:"المطبخ",mesh:scene.children.find(o=>o.name==="kitchen island"),actions:[{label:"حضّر الطعام",kind:"cook"},{label:"تناول وجبة",kind:"eat"}]},{name:"الثلاجة",mesh:scene.children.find(o=>o.name==="fridge"),actions:[{label:"افتح الثلاجة",kind:"open"},{label:"خذ شيئاً للأكل",kind:"eat"}]},{name:"السرير",mesh:scene.children.find(o=>o.name==="bed frame"),actions:[{label:"نم واسترح",kind:"sleep"},{label:"اجلس على السرير",kind:"sit"}]},{name:"خزانة الملابس",mesh:scene.children.find(o=>o.name==="wardrobe"),actions:[{label:"غيّر ملابسك",kind:"change"}]},{name:"الحمّام",mesh:scene.children.find(o=>o.name==="bath vanity"),actions:[{label:"اغسل يديك",kind:"wash"}]},{name:"المرحاض",mesh:null,actions:[{label:"استخدم المرحاض",kind:"toilet"}]},{name:"حوض الاستحمام",mesh:null,actions:[{label:"استحم",kind:"shower"}]});
- // Keep temporary primitive furniture hidden so the old and new sets never overlap.
- const pendingFallbackNames=new Set([
-  "floor","floor plank","back wall","left wall","right wall","window frame","window glass","window mullion","window crossbar","curtain","rug","rug inset",
-  "sofa","sofa base","sofa back","sofa arm","seat cushion","throw pillow","coffee table","table top","table leg","book","vase","tv console","television","tv screen","bookcase","shelf","floor lamp","dining table","chair seat","chair back",
-  "bedroom floor","bed frame","mattress","duvet","bed pillow","headboard","bedside table","bedside lamp base","bedside lamp shade","wardrobe","wardrobe door seam",
-  "kitchen floor","kitchen lower cabinets","kitchen stone counter","kitchen upper cabinets","backsplash","sink","fridge","fridge handle","kitchen island","island top","bar stool seat","bar stool stem",
-  "bathroom floor","bath tile grout","bath vanity","bath basin","mirror","toilet","shower tray","shower glass","shower top rail"
- ]);
- scene.traverse(o=>{if(pendingFallbackNames.has(o.name))o.visible=false;});
+ // Keep fallback furniture visible until each replacement asset is fully loaded and mapped.
+ // Add the model and remove its matching fallback in the same task to avoid a rendered overlap.
  // Replace primitive room blockouts with complete realistic CC0 GLB assets.
  const replaceWithGLB=async(url,name,x,z,targetWidth,removeNames,rotationY=0)=>{
   try{
@@ -217,6 +210,11 @@ function makeHouseRooms(){
     const item=objects.find(o=>o.name===name);
     if(item){item.mesh=model;mapped=[true];}
    }
+   // If the asset cannot be mapped, discard it and keep the known-good fallback furniture.
+   if(!mapped.some(Boolean)){
+    scene.remove(model);
+    throw new Error("No furniture meshes could be mapped from "+name+"; keeping fallback furniture.");
+   }
    // Remove primitive stand-ins only when the imported room exposes a matching object.
    if(mapped.some(Boolean)){
     const fallbackNames=name==="غرفة المعيشة الواقعية"?["floor","floor plank","back wall","left wall","right wall","window frame","window glass","window mullion","window crossbar","curtain","rug","rug inset","sofa","sofa base","sofa back","sofa arm","seat cushion","throw pillow","coffee table","table top","table leg","book","vase","tv console","television","tv screen","bookcase","shelf","floor lamp","dining table","chair seat","chair back"]:name==="غرفة النوم"?["bedroom floor","bed frame","mattress","duvet","bed pillow","headboard"]:name==="المطبخ الواقعي"?["kitchen lower cabinets","kitchen stone counter","kitchen upper cabinets","backsplash","sink","fridge","fridge handle","kitchen island","island top","bar stool seat","bar stool stem"]:name==="مغسلة الحمّام"?["bath vanity","bath basin"]:name==="المرحاض"?["toilet"]:name==="حوض الاستحمام"?["shower tray","shower glass","shower top rail"]:removeNames;
@@ -225,23 +223,8 @@ function makeHouseRooms(){
    }
    document.dispatchEvent(new CustomEvent("mi-sim-assets",{detail:{furniture:[name],mapped:mapped.filter(Boolean).length}}));
   }catch(err){
-   // No primitive/placeholder furniture is kept when its real asset fails.
-   const obsolete={
-    "غرفة المعيشة الواقعية":["floor","floor plank","back wall","left wall","right wall","window frame","window glass","window mullion","window crossbar","curtain","rug","rug inset","sofa","sofa base","sofa back","sofa arm","seat cushion","throw pillow","coffee table","table top","table leg","book","vase","tv console","television","tv screen","bookcase","shelf","floor lamp","dining table","chair seat","chair back"],
-    "غرفة النوم":["bedroom floor","bed frame","mattress","duvet","bed pillow","headboard","bedside table","bedside lamp base","bedside lamp shade","wardrobe","wardrobe door seam"],
-    "المطبخ الواقعي":["kitchen floor","kitchen lower cabinets","kitchen stone counter","kitchen upper cabinets","backsplash","sink","fridge","fridge handle","kitchen island","island top","bar stool seat","bar stool stem"],
-    "مغسلة الحمّام":["bathroom floor","bath tile grout","bath vanity","bath basin","mirror"],
-    "المرحاض":["toilet"],
-    "حوض الاستحمام":["shower tray","shower glass","shower top rail"]
-   }[name]||removeNames||[];
-   const obsoleteSet=new Set(obsolete),removed=new Set(),roots=[];
-   scene.traverse(o=>{if(obsoleteSet.has(o.name)&&o.parent)roots.push(o);});
-   for(const root of roots){
-    root.traverse(o=>removed.add(o));
-    root.parent?.remove(root);
-   }
-   for(const item of objects){if(item.mesh&&removed.has(item.mesh))item.mesh=null;}
-   console.warn("MI real asset unavailable; obsolete placeholders removed:",name,err);
+   // Preserve working primitive furniture when a remote GLB fails to load or map.
+   console.warn("MI real asset failed; keeping fallback furniture:",name,err);
   }
  };
  replaceWithGLB("https://tevy.dev/models/apartment-room/v2/lod0.glb","غرفة المعيشة الواقعية",0,0,8.0,[]);
