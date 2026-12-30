@@ -474,18 +474,19 @@ function resetProceduralSit(actor){
  }
  if(kind==="sleep"){
   const token=(actor.userData.miSleepToken||0)+1;actor.userData.miSleepToken=token;
-  try{
-   if(actor.userData.miSleeping){
-    await playVinishClip(actor,"Get Up");
-    if(actor.userData.miSleepToken!==token)return;
-    actor.userData.miSleeping=false;actor.userData.miPose="standing";playLifeClip(actor,"Idle",.25);return;
-   }
-   await playVinishClip(actor,"Lie Down");
-   if(actor.userData.miSleepToken!==token)return;
-   await playVinishClip(actor,"Sleeping",{loop:true});
-   if(actor.userData.miSleepToken!==token)return;
-   actor.userData.miSleeping=true;actor.userData.miPose="sleeping";return;
-  }catch(err){actor.userData.miSleeping=false;actor.userData.miPose="standing";console.error("MI real sleep animation failed:",err);return;}
+  // Local procedural sleep pose; no remote animation dependency.
+  if(actor.userData.miSleeping){
+   const saved=actor.userData.miSleepRestore;
+   if(saved){actor.position.copy(saved.position);actor.rotation.copy(saved.rotation);}
+   actor.userData.miSleepRestore=null;
+   actor.userData.miSleeping=false;actor.userData.miPose="standing";
+   actor.userData.miMixer?.stopAllAction();playLifeClip(actor,"Idle",.25);return;
+  }
+  actor.userData.miMixer?.stopAllAction();
+  actor.userData.miSleepRestore={position:actor.position.clone(),rotation:actor.rotation.clone()};
+  actor.rotation.set(-Math.PI/2,0,0);
+  actor.userData.miSleeping=true;actor.userData.miPose="sleeping";actor.userData.miSeated=false;
+  return;
  }
  if(actor.userData.miSeated){actor.userData.miSitToken=(actor.userData.miSitToken||0)+1;actor.userData.miSeated=false;resetProceduralSit(actor);}
  const actions={
