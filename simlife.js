@@ -70,11 +70,6 @@ function makeRoom(){
  // curtains
  for(const x of [-4.55,-.85]){const c=box(scene,"curtain",.42,2.6,.16,mat("#9b8177"),x,2.1,-4.58);c.rotation.z=x< -2?-.04:.04;}
  // sofa with seat cushions
- const sofa= new THREE.Group();sofa.name="sofa";sofa.position.set(0,0,-2.65);scene.add(sofa);
- box(sofa,"sofa base",3.35,.40,.78,mat("#777d78"),0,.34,-.13);
- box(sofa,"sofa back",3.35,1.05,.32,mat("#68736f"),0,.88,-.38);
- for(const x of [-1.48,1.48])box(sofa,"sofa arm",.38,.72,1.05,mat("#596762"),x,.62,0);
- for(const x of [-.95,0,.95]){box(sofa,"seat cushion",.92,.16,.82,mat("#929b91"),x,.69,.08);const p=box(sofa,"throw pillow",.48,.48,.18,mat(x===0?"#c39b77":"#b4a18d"),x,.98,-.2);p.rotation.z=(x-.3)*.12;}
  // coffee table and decor
  const table=new THREE.Group();table.name="coffee table";table.position.set(0,0,-.25);scene.add(table);
  // Explicit collision footprint for the locally-built coffee table (not a GLB asset).
@@ -179,15 +174,6 @@ function makeHouseRooms(){
     const item=objects.find(o=>o.name===objectName),mesh=pick(pattern);
     if(item&&mesh){
      item.mesh=mesh;
-     if(objectName==="الأريكة"){
-      const seatParts=nodes.filter(o=>/(seat|cushion|sofa.?pad|sitting)/i.test(o.name+" "+(o.parent?.name||"")));
-      seatParts.sort((a,b)=>{
-       const ba=new THREE.Box3().setFromObject(a),bb=new THREE.Box3().setFromObject(b);
-       const sa=ba.getSize(new THREE.Vector3()),sb=bb.getSize(new THREE.Vector3());
-       return sb.x*sb.z-sa.x*sa.z;
-      });
-      item.seatMesh=seatParts[0]||null;
-     }
      return true;
     }
     return false;
@@ -219,7 +205,6 @@ function makeHouseRooms(){
    // just because one mesh in a room happened to match.
    const replacedFallbacks={
     "غرفة المعيشة الواقعية":[
-     mapped[0]?["sofa","sofa base","sofa back","sofa arm","seat cushion","throw pillow"]:[],
      mapped[1]?["coffee table","table top","table leg","book","vase"]:[],
      mapped[2]?["bookcase","shelf","book"]:[]
     ].flat(),
@@ -615,45 +600,7 @@ export async function interactMISimObject(kind){
  if(!found||!found.mesh||!actor){if(kind==="sleep")window.__miSleepDiagnostic={stage:"early-return",objectFound:!!found,objectName:found?.name||null,meshFound:!!found?.mesh,actorFound:!!actor,objectNames:objects.map(o=>({name:o.name,mesh:!!o.mesh}))};return;}
  const bounds=new THREE.Box3().setFromObject(found.mesh),center=bounds.getCenter(new THREE.Vector3()),size=bounds.getSize(new THREE.Vector3());
  pendingAction=kind;
- if(kind==="sit"&&found.name==="الأريكة"){
-  // Anchor the actor to the cushion mesh, not the whole sofa bounds.
-  const seat=found.seatMesh||found.mesh;
-  seat.updateMatrixWorld(true);
-  const seatBounds=new THREE.Box3().setFromObject(seat);
-  const seatCenter=seatBounds.getCenter(new THREE.Vector3());
-  const seatSize=seatBounds.getSize(new THREE.Vector3());
-  const sofaBounds=new THREE.Box3().setFromObject(found.mesh);
-  const sofaCenter=sofaBounds.getCenter(new THREE.Vector3());
-  // Align the avatar's pelvis with the actual cushion surface. The avatar
-  // root is at floor level, so setting root Y to zero leaves the character
-  // standing inside the sofa even when the leg bones are bent.
-  const seatZ=seatCenter.z;
-  actor.userData.miSeatAnchor={x:seatCenter.x,z:seatZ,top:seatBounds.max.y};
-  target=null;moving=false;pendingAction=null;
-  actor.userData.miSitToken=(actor.userData.miSitToken||0)+1;
-  actor.rotation.set(0,0,0);
-  actor.position.set(seatCenter.x,0,seatZ);
-  // Apply the actual seated bone pose BEFORE measuring the pelvis. Measuring
-  // while standing caused the root height to be calculated from the wrong rig.
-  await interact("sit");
-  actor.updateMatrixWorld(true);
-  let pelvis=null;
-  actor.traverse(o=>{if(o.isBone&&!pelvis&&/(hips|pelvis)/i.test(o.name))pelvis=o;});
-  let pelvisLocalY;
-  if(pelvis){
-   const pelvisWorld=pelvis.getWorldPosition(new THREE.Vector3());
-   pelvisLocalY=actor.worldToLocal(pelvisWorld).y;
-  }else{
-   const avatarBounds=new THREE.Box3().setFromObject(actor);
-   pelvisLocalY=(avatarBounds.max.y-avatarBounds.min.y)*.56;
-  }
-  const cushionClearance=.06;
-  actor.position.y=seatBounds.max.y+cushionClearance-pelvisLocalY;
-  actor.updateMatrixWorld(true);
-  actor.userData.miSeatAnchor={x:seatCenter.x,z:seatZ,top:seatBounds.max.y,pelvisLocalY,rootY:actor.position.y,seatName:seat.name||null,seatSize:seatSize.toArray()};
-  const pelvisAfter=pelvis?pelvis.getWorldPosition(new THREE.Vector3()).toArray():null;
-  window.__miSitDiagnostic={...(window.__miSitDiagnostic||{}),stage:"positioned-after-pose",seatName:seat.name||null,seatTop:seatBounds.max.y,seatCenter:seatCenter.toArray(),seatSize:seatSize.toArray(),pelvisLocalY,pelvisWorld:pelvisAfter,rootPosition:actor.position.toArray(),avatarBounds:(()=>{const b=new THREE.Box3().setFromObject(actor);return {min:b.min.toArray(),max:b.max.toArray()};})()}; }else{
-  actor.userData.miSeatAnchor=null;
+ actor.userData.miSeatAnchor=null;
   if(kind==="sleep"){
    // Place the avatar on the mattress directly; the old walking anchor could be blocked by room collisions.
    const bedTop=Math.max(.72,bounds.max.y-.12);
