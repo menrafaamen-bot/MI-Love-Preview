@@ -392,6 +392,7 @@ export async function interactMISimObject(kind){
   actor.userData.miSeatAnchor=found.seatAnchor.clone();
   actor.userData.miSeatRotation=found.seatRotation??0;
   walkTo(found.approachAnchor?.clone()||center.clone().add(new THREE.Vector3(0,0,1.1)));
+  if(!moving){actor.position.copy(actor.userData.miSeatAnchor);actor.rotation.y=actor.userData.miSeatRotation??0;actor.userData.miSeatAnchor=null;actor.userData.miSeatRotation=undefined;pendingAction=null;interact(kind);}
   document.dispatchEvent(new CustomEvent("mi-sim-action-start",{detail:{object:found.name,kind}}));
   return;
  }
@@ -413,6 +414,7 @@ export async function interactMISimObject(kind){
   }
   const away=actor.position.clone().sub(center);away.y=0;if(away.lengthSq()<.01)away.set(0,0,1);away.normalize();
   walkTo(center.addScaledVector(away,Math.max(size.x,size.z)*.5+.85));
+  if(!moving){pendingAction=null;interact(kind);}
  }
  document.dispatchEvent(new CustomEvent("mi-sim-action-start",{detail:{object:found.name,kind}}));
 }
