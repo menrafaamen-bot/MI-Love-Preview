@@ -319,7 +319,8 @@ async function playRocketboxClip(actor,move,{loop=false,next=null}={}){
  actor.userData.miCurrentAction=action;actor.userData.miCurrentClip=clip.name;
  if(loop)return true;
  await new Promise((resolve,reject)=>{
-  const timer=setTimeout(()=>{mixer.removeEventListener("finished",done);reject(new Error("Animation timed out: "+move));},6000);
+  const timeoutMs=Math.max(12000,(clip.duration+2)*1000);
+  const timer=setTimeout(()=>{mixer.removeEventListener("finished",done);reject(new Error("Animation timed out: "+move+" ("+clip.duration.toFixed(2)+"s)"));},timeoutMs);
   const done=e=>{if(e.action!==action)return;clearTimeout(timer);mixer.removeEventListener("finished",done);resolve(true);};
   mixer.addEventListener("finished",done);
  });
@@ -489,7 +490,7 @@ export function interactMISimObject(kind){
   const seatSize=seatBounds.getSize(new THREE.Vector3());
   const sofaBounds=new THREE.Box3().setFromObject(found.mesh);
   const sofaCenter=sofaBounds.getCenter(new THREE.Vector3());
-  const seatZ=found.seatMesh?seatCenter.z+seatSize.z*.10:sofaCenter.z+sofaBounds.getSize(new THREE.Vector3()).z*.08;
+  const seatZ=found.seatMesh?seatCenter.z+seatSize.z*.28:sofaCenter.z+sofaBounds.getSize(new THREE.Vector3()).z*.28;
   actor.userData.miSeatAnchor={x:seatCenter.x,z:seatZ,top:seatBounds.max.y};
   target=null;moving=false;pendingAction=null;
   actor.userData.miSitToken=(actor.userData.miSitToken||0)+1;
