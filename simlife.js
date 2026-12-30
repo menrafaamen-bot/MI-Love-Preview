@@ -397,27 +397,29 @@ function resetProceduralSit(actor){
  if(!actor)return;
  const clipByAction={tv:"Think",read:"Think",coffee:"Drink",social:"Talk",wave:"Wave",laugh:"Laugh",cheer:"Cheer",phone:"Phone",eat:"Idle",cook:"Idle",open:"Idle",sleep:"Idle",change:"Idle",wash:"Idle",toilet:"Idle",shower:"Idle",water:"Idle",plant:"Idle"};
  if(kind==="sit"){
-  actor.userData.miSitToken=(actor.userData.miSitToken||0)+1;
+  const token=(actor.userData.miSitToken||0)+1;
+  actor.userData.miSitToken=token;
   resetProceduralSit(actor);
-  // Prefer a native seated clip when the loaded character provides one.
-  // This avoids depending on a particular skeleton naming convention.
-  const clips=actor.userData.miClips||[];
-  const sitClip=clips.find(c=>/sit.*(idle|loop)|sitting|seated|chair.*sit/i.test(c.name))
-    ||clips.find(c=>/sit|chair/i.test(c.name));
-  if(sitClip&&actor.userData.miMixer){
-   const mixer=actor.userData.miMixer,action=mixer.clipAction(sitClip),previous=actor.userData.miCurrentAction;
-   action.reset().setEffectiveWeight(1).setLoop(THREE.LoopRepeat,Infinity).play();
-   if(previous&&previous!==action)action.crossFadeFrom(previous,.24,false);
-   actor.userData.miCurrentAction=action;actor.userData.miCurrentClip=sitClip.name;
-   actor.userData.miSeated=true;actor.userData.miPose="seated";
-   console.info("MI native seated clip applied:",sitClip.name);
+  actor.userData.miSeated=true;
+  actor.userData.miPose="seated";
+  // Use a real sit-down transition followed by a looping seated animation.
+  try{
+   await playRocketboxClip(actor,"sitDown",{next:"sitIdle"});
+   if(actor.userData.miSitToken!==token)return;
+   actor.userData.miSeated=true;
+   actor.userData.miPose="seated";
+   console.info("MI Rocketbox sit-down and seated loop applied");
    return;
+  }catch(err){
+   if(actor.userData.miSitToken!==token)return;
+   console.warn("MI native chair animation unavailable; trying compatible rig pose",err);
   }
   const seated=applyProceduralSit(actor);
   if(!seated){
+   actor.userData.miSeated=false;
    actor.userData.miPose="standing";
    playLifeClip(actor,"Idle",.2);
-   console.error("MI seated pose unavailable; no seated clip or compatible leg bones",clips.map(c=>c.name));
+   console.error("MI seated pose unavailable: no compatible native or procedural rig");
   }else{
    actor.userData.miPose="seated";
    console.info("MI procedural seated pose applied");
@@ -427,6 +429,7 @@ function resetProceduralSit(actor){
  if(actor.userData.miSeated){
   actor.userData.miSitToken=(actor.userData.miSitToken||0)+1;
   actor.userData.miSeated=false;
+  resetProceduralSit(actor);
  }
  const clip=clipByAction[kind]||"Idle";
  const played=playLifeClip(actor,clip,.38)||playLifeClip(actor,"Idle",.38);
