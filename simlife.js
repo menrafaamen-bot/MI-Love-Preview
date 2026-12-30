@@ -304,8 +304,9 @@ async function playRocketboxClip(actor,move,{loop=false,next=null}={}){
  if(previous&&previous!==action)action.crossFadeFrom(previous,.24,false);
  actor.userData.miCurrentAction=action;actor.userData.miCurrentClip=clip.name;
  if(loop)return true;
- await new Promise(resolve=>{
-  const done=e=>{if(e.action!==action)return;mixer.removeEventListener("finished",done);resolve(true);};
+ await new Promise((resolve,reject)=>{
+  const timer=setTimeout(()=>{mixer.removeEventListener("finished",done);reject(new Error("Animation timed out: "+move));},6000);
+  const done=e=>{if(e.action!==action)return;clearTimeout(timer);mixer.removeEventListener("finished",done);resolve(true);};
   mixer.addEventListener("finished",done);
  });
  if(next)await playRocketboxClip(actor,next,{loop:true});
