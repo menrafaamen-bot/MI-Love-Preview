@@ -74,7 +74,7 @@ function makeRoom(){
  for(const x of [3.1,4.5])for(const z of [2.8,3.7]){box(scene,"chair seat",.62,.16,.62,mat("#8b6c52"),x,.48,z);box(scene,"chair back",.62,.75,.12,mat("#9a795d"),x,.88,z+.25);}
  // interactive objects register
  objects=[{name:"الأريكة",mesh:sofa,action:"اجلس",kind:"sit"},{name:"التلفاز",mesh:scene.children.find(o=>o.name==="television"),action:"شاهد التلفاز",kind:"tv"},{name:"طاولة القهوة",mesh:table,action:"تفاعل",kind:"coffee"},{name:"مكتبة الكتب",mesh:scene.children.find(o=>o.name==="bookcase"),action:"اقرأ كتاباً",kind:"read"},{name:"نبات الزينة",mesh:pot,action:"اسقِ النبتة",kind:"plant"},{name:"طاولة الطعام",mesh:scene.children.find(o=>o.name==="dining table"),action:"تناول الطعام",kind:"eat"}];
- obstacles=[{x:0,z:-2.65,r:1.35},{x:-3.7,z:.3,r:.9},{x:4.95,z:-3.75,r:.75},{x:3.8,z:3.25,r:.9}];
+ obstacles=[{x:0,z:-2.65,r:1.85},{x:0,z:-.25,r:1.25},{x:-3.7,z:.3,r:1.05},{x:4.95,z:-3.75,r:.9},{x:3.8,z:3.25,r:1.05},{x:-5,z:-3.1,r:.48},{x:4.5,z:1.4,r:.48}];
  
  makeAvatar();
 }
@@ -182,7 +182,7 @@ function makeHouseRooms(){
  replaceWithGLB("https://mint.gg/free-3d-models/download/wooden-bathroom-vanity.glb","مغسلة الحمّام",1.55,15.1,1.5,["bath vanity","bath basin"]);
  replaceWithGLB("https://mint.gg/free-3d-models/download/white-porcelain-toilet.glb","المرحاض",4.25,16.3,.92,[]);
  replaceWithGLB("https://mint.gg/free-3d-models/download/modern-freestanding-bathtub.glb","حوض الاستحمام",-3.7,15.85,1.65,["shower tray","shower glass","shower top rail"]);
- obstacles.push({x:-3.35,z:6.05,r:1.1},{x:1.25,z:6.15,r:.7},{x:2.65,z:8.1,r:1.0},{x:-2.6,z:11.8,r:1.65},{x:3.75,z:12.25,r:1.0},{x:-3.7,z:15.85,r:1.0},{x:1.55,z:15.1,r:.9},{x:4.25,z:16.3,r:.65});
+ obstacles.push({x:-3.35,z:6.05,r:1.25},{x:1.25,z:6.15,r:.82},{x:2.65,z:8.1,r:1.45},{x:-2.6,z:11.8,r:2.0},{x:3.75,z:12.25,r:1.45},{x:-3.7,z:15.85,r:1.2},{x:1.55,z:15.1,r:1.05},{x:4.25,z:16.3,r:.78},{x:-4.55,z:10.15,r:.58},{x:-.65,z:10.15,r:.58},{x:2.6,z:9.0,r:.55},{x:4.25,z:2.8,r:.55},{x:3.1,z:3.7,r:.55});
 }
 function makeAvatar(){
  const root=new THREE.Group();root.name="Mano-loading";scene.add(root);
@@ -258,7 +258,7 @@ export function initMISim(element){
  let pinch=0;renderer.domElement.addEventListener("touchstart",e=>{if(e.touches.length===2)pinch=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);},{passive:true});renderer.domElement.addEventListener("touchmove",e=>{if(e.touches.length===2){const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);zoom=THREE.MathUtils.clamp(zoom+(pinch-d)*.025,7,15);pinch=d;updateCamera();}},{passive:true});
  observer=new ResizeObserver(()=>{const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);});observer.observe(host);
  upgradeLifeCharacters();
- const render=()=>{raf=requestAnimationFrame(render);const dt=Math.min(clock.getDelta(),.05);for(const mixer of mixers)mixer.update(dt);if(moving&&target){const actor=activeAvatar||sim;const d=target.clone().sub(actor.position);d.y=0;if(d.length()<.16){moving=false;target=null;if(pendingAction){const action=pendingAction;pendingAction=null;interact(action);}}else{d.normalize();const speed=2.35;const next=actor.position.clone().addScaledVector(d,dt*speed);let blocked=false;for(const o of obstacles){if(Math.hypot(next.x-o.x,next.z-o.z)<o.r+.28){blocked=true;break;}}if(!blocked){actor.position.copy(next);actor.rotation.y=Math.atan2(d.x,d.z);}else{moving=false;target=null;pendingAction=null;}}}renderer.render(scene,camera);};render();ready=true;return true;
+ const render=()=>{raf=requestAnimationFrame(render);const dt=Math.min(clock.getDelta(),.05);for(const mixer of mixers)mixer.update(dt);if(moving&&target){const actor=activeAvatar||sim;const d=target.clone().sub(actor.position);d.y=0;if(d.length()<.16){moving=false;target=null;if(pendingAction){const action=pendingAction;pendingAction=null;interact(action);}}else{d.normalize();const speed=2.35;const next=actor.position.clone().addScaledVector(d,dt*speed);const radius=.34;const clear=(p)=>obstacles.every(o=>Math.hypot(p.x-o.x,p.z-o.z)>=o.r+radius);let resolved=next;if(!clear(next)){const slideX=actor.position.clone();slideX.x=next.x;const slideZ=actor.position.clone();slideZ.z=next.z;if(clear(slideX))resolved=slideX;else if(clear(slideZ))resolved=slideZ;else{moving=false;target=null;pendingAction=null;resolved=null;}}if(resolved){actor.position.copy(resolved);actor.rotation.y=Math.atan2(d.x,d.z);}}}renderer.render(scene,camera);};render();ready=true;return true;
  }catch(e){console.error("MI sim init",e);return false;}
 }
 export function moveMISim(dx,dz){const actor=activeAvatar||sim;if(!actor)return;walkTo(actor.position.clone().add(new THREE.Vector3(dx,0,dz).multiplyScalar(1.8)));}
