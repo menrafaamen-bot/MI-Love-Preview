@@ -457,18 +457,23 @@ function resetProceduralSit(actor){
  if(kind==="sit"){
   const token=(actor.userData.miSitToken||0)+1;actor.userData.miSitToken=token;
   resetProceduralSit(actor);
-  // Apply a deterministic seated pose first. The Rocketbox clip can load while
-  // its FBX tracks still fail to bind to this avatar, producing a false "sit".
-  if(applyProceduralSit(actor)){actor.userData.miPose="seated";return;}
+  // Use the authored chair sit-down + seated-idle animation first.
+  // Procedural joint rotations are only a fallback because this avatar's local
+  // bone axes do not guarantee a human seated pose.
   try{
    await playRocketboxClip(actor,"sitDown",{next:"sitIdle"});
    if(actor.userData.miSitToken!==token)return;
-   actor.userData.miSeated=true;actor.userData.miPose="seated";return;
+   actor.userData.miSeated=true;actor.userData.miPose="seated";
+   actor.updateMatrixWorld(true);
+   const b=new THREE.Box3().setFromObject(actor);
+   window.__miSitAnimationDiagnostic={clip:actor.userData.miCurrentClip||null,root:actor.position.toArray(),bounds:{min:b.min.toArray(),max:b.max.toArray(),size:b.getSize(new THREE.Vector3()).toArray()},pose:"seated-animation"};
+   return;
   }catch(err){
    if(actor.userData.miSitToken!==token)return;
+   console.error("MI authored sit animation failed; procedural fallback:",err);
+   if(applyProceduralSit(actor)){actor.userData.miPose="seated";return;}
    actor.userData.miSeated=false;actor.userData.miPose="standing";
    playLifeClip(actor,"Idle",.2);
-   console.error("MI seated pose unavailable",err);
   }
   return;
  }
