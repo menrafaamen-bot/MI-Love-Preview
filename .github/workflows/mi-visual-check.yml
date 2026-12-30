@@ -26,12 +26,13 @@ jobs:
           cat > mi-visual-check.cjs <<'EOF'
           const { chromium } = require('playwright');
           (async()=>{
-            const browser=await chromium.launch({headless:true,args:['--use-gl=angle','--use-angle=swiftshader']});
+            const browser=await chromium.launch({headless:true,args:['--use-gl=angle','--use-angle=swiftshader','--disable-background-timer-throttling','--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows']});
             const page=await browser.newPage({viewport:{width:412,height:915},deviceScaleFactor:1});
             const errors=[];
             page.on('pageerror',e=>errors.push(String(e)));
             page.on('console',m=>errors.push('['+m.type()+'] '+m.text()));
             await page.goto('https://menrafaamen-bot.github.io/MI-Love-Preview/?visual-check='+Date.now(),{waitUntil:'domcontentloaded',timeout:90000});
+            await page.bringToFront();
             await page.getByRole('button',{name:/معاينة MI بدون حساب/}).click({timeout:30000});
             await page.getByRole('button',{name:/عالمنا/}).click({timeout:30000});
             await page.locator('#mi3d canvas').waitFor({state:'visible',timeout:60000});
