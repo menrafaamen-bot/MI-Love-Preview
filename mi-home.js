@@ -93,6 +93,7 @@ export function buildMIHome(scene){
  mesh(kitchen,"induction hob",1.05,.035,.62,M.dark,-2.7,1.0,5.55);
  for(const x of [-3.02,-2.38])for(const z of [5.38,5.72])cylinder(kitchen,"hob ring",.13,.13,.018,M.dark,x,1.03,z);
  mesh(kitchen,"kitchen fridge",.92,2.12,.88,M.cream,1.25,1.06,5.8);
+ const fridgeHit=mesh(scene,"MI fridge interaction hitbox",.92,2.12,.88,new THREE.MeshBasicMaterial({visible:false}),1.25,1.06,5.8);
  mesh(kitchen,"fridge door seam",.012,2.0,.02,M.metal,1.25,1.06,5.34);
  mesh(kitchen,"fridge handle",.04,.68,.06,M.metal,.88,1.18,5.3);
  mesh(kitchen,"kitchen island",2.5,.92,1.15,M.oakDark,2.65,.46,7.25);
@@ -155,15 +156,15 @@ export function buildMIHome(scene){
  const rectObstacles=obstacles;
  const V=(x,z)=>new THREE.Vector3(x,0,z);
  const objects=[
-  {name:"الأريكة",mesh:sofa,actions:[{label:"اجلس على الأريكة",kind:"sit"}],seatAnchor:V(-1.15,-1.55),approachAnchor:V(-1.15,-.9),seatRotation:0},
+  {name:"الأريكة",mesh:sofa,actions:[{label:"اجلس على الأريكة",kind:"sit"}],seatAnchor:V(-1.15,-2.0),approachAnchor:V(-1.15,-.9),seatRotation:0},
   {name:"طاولة القهوة",mesh:coffee,actions:[{label:"اشرب القهوة",kind:"coffee"}]},
   {name:"التلفاز",mesh:tv,actions:[{label:"شاهد التلفاز",kind:"tv"}]},
   {name:"مكتبة الكتب",mesh:shelf,actions:[{label:"اقرأ كتاباً",kind:"read"}]},
   {name:"طاولة الطعام",mesh:dining,actions:[{label:"تناول الطعام",kind:"eat"}]},
   {name:"كرسي الطعام",mesh:chairs[0],actions:[{label:"اجلس للطعام",kind:"sit"}],seatAnchor:V(2.2,3.05),approachAnchor:V(2.2,2.25),seatRotation:-Math.PI/2},
   {name:"المطبخ",mesh:kitchen,actions:[{label:"حضّر الطعام",kind:"cook"},{label:"تناول وجبة",kind:"eat"}]},
-  {name:"الثلاجة",mesh:group(scene,"MI fridge interaction",1.25,1.05,5.8),actions:[{label:"افتح الثلاجة",kind:"open"},{label:"خذ شيئاً للأكل",kind:"eat"}]},
-  {name:"السرير",mesh:bed,actions:[{label:"نم واسترح",kind:"sleep"},{label:"اجلس على السرير",kind:"sit"}],seatAnchor:V(-2.35,11.55),approachAnchor:V(-2.35,9.35),seatRotation:0},
+  {name:"الثلاجة",mesh:fridgeHit,actions:[{label:"افتح الثلاجة",kind:"open"},{label:"خذ شيئاً للأكل",kind:"eat"}]},
+  {name:"السرير",mesh:bed,actions:[{label:"نم واسترح",kind:"sleep"},{label:"اجلس على السرير",kind:"sit"}],seatAnchor:V(-2.35,11.55),approachAnchor:V(0,9.55),seatRotation:0},
   {name:"خزانة الملابس",mesh:wardrobe,actions:[{label:"غيّر ملابسك",kind:"change"}]},
   {name:"الحمّام",mesh:vanity,actions:[{label:"اغسل يديك",kind:"wash"}]},
   {name:"الدش",mesh:shower,actions:[{label:"استحم",kind:"shower"}]},
