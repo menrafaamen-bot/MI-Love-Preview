@@ -35,7 +35,7 @@ jobs:
             const expected='mi-seated-cushion-fix-20261230q';
             let latest=false;
             for(let i=0;i<18;i++){
-              latest=await page.locator('.mi-game-screen[data-mi-layout="'+expected+'"] .mi-game-pad button').count().then(n=>n>0).catch(()=>false) && await page.evaluate(v=>performance.getEntriesByType('resource').some(e=>e.name.includes(v)),'mi-seated-cushion-fix-20261230q');
+              latest=await page.locator('.mi-game-screen[data-mi-layout="'+expected+'"] .mi-game-pad button').count().then(n=>n>0).catch(()=>false) && await page.locator('script[type="module"]').evaluate(el=>el.textContent.includes('mi-seated-cushion-fix-20261230q')).catch(()=>false);
               if(latest)break;
               await page.waitForTimeout(5000);
               await page.reload({waitUntil:'domcontentloaded',timeout:90000});
