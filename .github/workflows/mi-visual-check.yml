@@ -64,8 +64,7 @@ jobs:
             const actionResult=await page.evaluate(()=>new Promise(resolve=>{const timer=setTimeout(()=>resolve({timeout:true}),7000);document.addEventListener('mi-sim-action',e=>{clearTimeout(timer);resolve(e.detail);},{once:true});window.simAction('sit');}));
             await page.waitForTimeout(2500);
             const requiredActions=['cook','open','sleep','change','wash','toilet','shower','water'];
-            const source=await page.request.get('https://menrafaamen-bot.github.io/MI-Love-Preview/simlife.js?v=mi-all-furniture-actions-20261230n');
-            const code=await source.text();
+            const code=require('fs').readFileSync('simlife.js','utf8');
             for(const action of requiredActions){if(!code.includes('kind:"'+action+'"')&&!code.includes(action+':'))throw new Error('Missing furniture action implementation: '+action);}
             await page.waitForTimeout(1500);
             require('fs').writeFileSync('artifacts/browser-errors.txt',errors.join('\n')||'No browser console/page errors captured.');
