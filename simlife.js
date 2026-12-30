@@ -428,7 +428,7 @@ function applyProceduralSit(actor){
  });
  actor.userData.miProceduralSitPose=pose;
  const boneNames=[];actor.traverse(o=>{if(o.isBone)boneNames.push(o.name);});
- console.info("MI avatar bone diagnostic:",JSON.stringify({matched:Object.keys(pose),bones:boneNames}));
+ const diagnostic={matched:Object.keys(pose),bones:boneNames,root:{x:actor.position.x,y:actor.position.y,z:actor.position.z},worldBounds:(()=>{actor.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(actor);return {min:b.min.toArray(),max:b.max.toArray(),size:b.getSize(new THREE.Vector3()).toArray()};})()};window.__miSitDiagnostic=diagnostic;console.info("MI avatar bone diagnostic:",JSON.stringify(diagnostic));
  const required=["hips","leftupleg","rightupleg","leftleg","rightleg"];
  const valid=required.every(key=>!!pose[key]);
  if(!valid){
