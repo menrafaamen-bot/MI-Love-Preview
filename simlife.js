@@ -596,12 +596,32 @@ export function interactMISimObject(kind){
   const seatSize=seatBounds.getSize(new THREE.Vector3());
   const sofaBounds=new THREE.Box3().setFromObject(found.mesh);
   const sofaCenter=sofaBounds.getCenter(new THREE.Vector3());
-  const seatZ=found.seatMesh?seatCenter.z:sofaCenter.z+.08;
+  // Align the avatar's pelvis with the actual cushion surface. The avatar
+  // root is at floor level, so setting root Y to zero leaves the character
+  // standing inside the sofa even when the leg bones are bent.
+  const seatZ=seatCenter.z;
   actor.userData.miSeatAnchor={x:seatCenter.x,z:seatZ,top:seatBounds.max.y};
   target=null;moving=false;pendingAction=null;
   actor.userData.miSitToken=(actor.userData.miSitToken||0)+1;
-  actor.position.set(seatCenter.x,0,seatZ);
-  actor.rotation.y=0;
+  actor.rotation.set(0,0,0);
+  actor.position.x=seatCenter.x;
+  actor.position.z=seatZ;
+  actor.updateMatrixWorld(true);
+  let pelvis=null;
+  actor.traverse(o=>{if(o.isBone&&!pelvis&&/(hips|pelvis)/i.test(o.name))pelvis=o;});
+  let pelvisLocalY;
+  if(pelvis){
+   const pelvisWorld=pelvis.getWorldPosition(new THREE.Vector3());
+   pelvisLocalY=actor.worldToLocal(pelvisWorld).y;
+  }else{
+   const avatarBounds=new THREE.Box3().setFromObject(actor);
+   pelvisLocalY=(avatarBounds.max.y-avatarBounds.min.y)*.56;
+  }
+  const cushionClearance=.06;
+  actor.position.y=seatBounds.max.y+cushionClearance-pelvisLocalY;
+  actor.updateMatrixWorld(true);
+  actor.userData.miSeatAnchor.pelvisLocalY=pelvisLocalY;
+  actor.userData.miSeatAnchor.rootY=actor.position.y;
   interact("sit"); }else{
   actor.userData.miSeatAnchor=null;
   if(kind==="sleep"){
