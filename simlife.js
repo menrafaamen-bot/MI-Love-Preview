@@ -357,16 +357,32 @@ function resetProceduralSit(actor){
  if(!actor)return;
  const clipByAction={tv:"Think",read:"Think",coffee:"Drink",social:"Talk",wave:"Wave",laugh:"Laugh",cheer:"Cheer",phone:"Phone",eat:"Idle",plant:"Idle"};
  if(kind==="sit"){
-  // Apply the mapped Mixamo bone pose immediately. The external Rocketbox retarget
-  // can report a completed clip while leaving this GLB avatar visually upright.
-  // Stop all mixer actions first so the standing idle cannot overwrite the seated pose.
-  const posed=applyProceduralSit(actor);
-  if(!posed){
-   actor.userData.miSeated=false;
-   actor.userData.miPose="standing";
-   console.error("MI seated pose unavailable: required Mixamo bones were not found");
+  // Use a real chair sit-down motion, then keep the character seated with
+  // the matching seated idle. Do not mark the actor seated before the clip ends.
+  const token=(actor.userData.miSitToken||0)+1;
+  actor.userData.miSitToken=token;
+  resetProceduralSit(actor);
+  actor.userData.miSeated=false;
+  actor.userData.miPose="sitting_down";
+  try{
+   await playRocketboxClip(actor,"sitDown");
+   if(actor.userData.miSitToken!==token)return;
+   actor.userData.miSeated=true;
+   actor.userData.miPose="seated";
+   await playRocketboxClip(actor,"sitIdle",{loop:true});
+  }catch(e){
+   if(actor.userData.miSitToken===token){
+    actor.userData.miSeated=false;
+    actor.userData.miPose="standing";
+    playLifeClip(actor,"Idle",.2);
+   }
+   console.error("MI chair sit animation failed:",e);
   }
   return;
+ }
+ if(actor.userData.miSeated){
+  actor.userData.miSitToken=(actor.userData.miSitToken||0)+1;
+  actor.userData.miSeated=false;
  }
  const clip=clipByAction[kind]||"Idle";
  const played=playLifeClip(actor,clip,.38)||playLifeClip(actor,"Idle",.38);
@@ -449,7 +465,7 @@ export function interactMISimObject(kind){
   const seatZ=center.z+size.z*.08;
   actor.userData.miSeatAnchor=null;
   target=null;moving=false;pendingAction=null;
-  resetProceduralSit(actor);
+  actor.userData.miSitToken=(actor.userData.miSitToken||0)+1;
   actor.position.set(center.x,0,seatZ);
   actor.rotation.y=0;
   interact("sit");
