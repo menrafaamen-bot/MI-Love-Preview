@@ -218,21 +218,37 @@ async function upgradeLifeCharacters(){
 }
 function updateCamera(){const focus=new THREE.Vector3(0,1.18,.45);const dir=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw));camera.position.set(focus.x+dir.x*zoom,focus.y+zoom*.42,focus.z+dir.z*zoom);camera.lookAt(focus);camera.updateProjectionMatrix();}
 function walkTo(p){
- const step=.35,minX=-5.25,minZ=-4.25,nx=31,nz=63;
- const toCell=v=>Math.max(0,Math.min(nx-1,Math.round((v-minX)/step)));
- const toRow=v=>Math.max(0,Math.min(nz-1,Math.round((v-minZ)/step)));
- const point=(x,z)=>new THREE.Vector3(minX+x*step,0,minZ+z*step);
- const blocked=(x,z)=>{const q=point(x,z);return q.x< -5.05||q.x>5.05||q.z< -4.05||q.z>17.0||obstacles.some(o=>Math.hypot(q.x-o.x,q.z-o.z)<o.r+.16);};
- const actor=activeAvatar||sim;const start={x:toCell(actor.position.x),z:toRow(actor.position.z)},goal={x:toCell(p.x),z:toRow(p.z)};
- if(blocked(goal.x,goal.z)){let best=null,bd=Infinity;for(let z=0;z<nz;z++)for(let x=0;x<nx;x++)if(!blocked(x,z)){const d=(x-goal.x)**2+(z-goal.z)**2;if(d<bd){bd=d;best={x,z};}}if(best){goal.x=best.x;goal.z=best.z;}}
- const key=(x,z)=>x+","+z,open=[{...start,g:0,f:Math.hypot(goal.x-start.x,goal.z-start.z)}],came=new Map(),cost=new Map([[key(start.x,start.z),0]]),closed=new Set();
- while(open.length){open.sort((a,b)=>a.f-b.f);const cur=open.shift(),ck=key(cur.x,cur.z);if(closed.has(ck))continue;closed.add(ck);if(cur.x===goal.x&&cur.z===goal.z){const route=[];let k=ck;while(came.has(k)){const [x,z]=k.split(",").map(Number);route.push(point(x,z));k=came.get(k);}route.reverse();waypoints=route;target=route.length?route[route.length-1]:point(goal.x,goal.z);moving=waypoints.length>0;return;}
- for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){const x=cur.x+dx,z=cur.z+dz,k=key(x,z);if(x<0||x>=nx||z<0||z>=nz||blocked(x,z)||closed.has(k))continue;const ng=cur.g+(dx&&dz?1.414:1);if(ng>=(cost.get(k)??Infinity))continue;cost.set(k,ng);came.set(k,ck);open.push({x,z,g:ng,f:ng+Math.hypot(goal.x-x,goal.z-z)});}
- }
- waypoints=[];target=null;moving=false;
+ const actor=activeAvatar||sim;if(!actor||!p)return;
+ const x=THREE.MathUtils.clamp(p.x,-4.9,4.9),z=THREE.MathUtils.clamp(p.z,-3.9,16.8);
+ target=new THREE.Vector3(x,0,z);waypoints=[];moving=actor.position.distanceTo(target)>.12;
 }
 function interact(kind){if(!sim)return;pendingAction=null;moving=false;target=null;const effects={sit:{energy:3,fun:1},tv:{fun:16,energy:2},read:{fun:9,social:1},plant:{fun:3},eat:{hunger:22,social:1},coffee:{fun:2}};const e=effects[kind]||{};for(const k in e)needs[k]=Math.min(100,needs[k]+e[k]);document.dispatchEvent(new CustomEvent("mi-sim-action",{detail:{kind,needs:{...needs}}}));}
-function onTap(ev){const rect=renderer.domElement.getBoundingClientRect();pointer.x=((ev.clientX-rect.left)/rect.width)*2-1;pointer.y=-((ev.clientY-rect.top)/rect.height)*2+1;ray.setFromCamera(pointer,camera);const hits=ray.intersectObjects(scene.children,true);if(!hits.length)return;const hit=hits[0].object;let node=hit;while(node&&node!==scene){if(node===sim||node===partner){activeAvatar=node;selected=node===partner?"eman":"mano";document.dispatchEvent(new CustomEvent("mi-sim-select",{detail:{id:selected}}));return;}node=node.parent;}const ancestry=[];let obj=hit;while(obj&&obj!==scene){ancestry.push(obj);obj=obj.parent;}const found=objects.find(o=>{if(!o.mesh)return false;if(ancestry.includes(o.mesh))return true;const bounds=new THREE.Box3().setFromObject(o.mesh);return bounds.containsPoint(hits[0].point);});if(found){document.dispatchEvent(new CustomEvent("mi-sim-object",{detail:found}));const actor=activeAvatar||sim;const bounds=new THREE.Box3().setFromObject(found.mesh);const center=bounds.getCenter(new THREE.Vector3());const size=bounds.getSize(new THREE.Vector3());const away=actor.position.clone().sub(center);away.y=0;if(away.lengthSq()<.01)away.set(0,0,1);away.normalize();const clearance=Math.max(size.x,size.z)*.5+.72;pendingAction=found.kind;walkTo(center.addScaledVector(away,clearance));return;}if(hits[0].point.y<.2)walkTo(hits[0].point);}
+function onTap(ev){
+ const rect=renderer.domElement.getBoundingClientRect();
+ pointer.x=((ev.clientX-rect.left)/rect.width)*2-1;
+ pointer.y=-((ev.clientY-rect.top)/rect.height)*2+1;
+ ray.setFromCamera(pointer,camera);
+ const actor=activeAvatar||sim;
+ const avatarHits=ray.intersectObjects([sim,partner].filter(Boolean),true);
+ if(avatarHits.length){
+  let node=avatarHits[0].object;
+  while(node&&node!==scene){if(node===sim||node===partner){activeAvatar=node;selected=node===partner?"eman":"mano";document.dispatchEvent(new CustomEvent("mi-sim-select",{detail:{id:selected}}));return;}node=node.parent;}
+ }
+ const hitList=ray.intersectObjects(objects.map(o=>o.mesh).filter(Boolean),true);
+ if(hitList.length){
+  const hit=hitList[0];let node=hit.object,found=null;
+  while(node&&node!==scene&&!found){found=objects.find(o=>o.mesh===node);node=node.parent;}
+  if(!found)found=objects.find(o=>o.mesh&&new THREE.Box3().setFromObject(o.mesh).containsPoint(hit.point));
+  if(found&&actor){
+   document.dispatchEvent(new CustomEvent("mi-sim-object",{detail:found}));
+   const bounds=new THREE.Box3().setFromObject(found.mesh),center=bounds.getCenter(new THREE.Vector3()),size=bounds.getSize(new THREE.Vector3());
+   const away=actor.position.clone().sub(center);away.y=0;if(away.lengthSq()<.01)away.set(0,0,1);away.normalize();
+   pendingAction=found.kind;walkTo(center.addScaledVector(away,Math.max(size.x,size.z)*.5+.8));return;
+  }
+ }
+ const ground=new THREE.Plane(new THREE.Vector3(0,1,0),0),point=new THREE.Vector3();
+ if(ray.ray.intersectPlane(ground,point))walkTo(point);
+}
 export function initMISim(element){
  if(ready)return true;if(!element)return false;host=element;
  try{scene=new THREE.Scene();makeRoom();makeHouseRooms();const w=Math.max(320,host.clientWidth),h=Math.max(280,host.clientHeight);camera=new THREE.PerspectiveCamera(42,w/h,.1,100);updateCamera();renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:"high-performance"});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.7));renderer.setSize(w,h);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;host.innerHTML="";host.appendChild(renderer.domElement);renderer.domElement.style.cssText="width:100%;height:100%;display:block;touch-action:none";
@@ -242,7 +258,7 @@ export function initMISim(element){
  let pinch=0;renderer.domElement.addEventListener("touchstart",e=>{if(e.touches.length===2)pinch=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);},{passive:true});renderer.domElement.addEventListener("touchmove",e=>{if(e.touches.length===2){const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);zoom=THREE.MathUtils.clamp(zoom+(pinch-d)*.025,7,15);pinch=d;updateCamera();}},{passive:true});
  observer=new ResizeObserver(()=>{const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);});observer.observe(host);
  upgradeLifeCharacters();
- const render=()=>{raf=requestAnimationFrame(render);const dt=Math.min(clock.getDelta(),.05);for(const mixer of mixers)mixer.update(dt);if(moving&&waypoints.length){const actor=activeAvatar||sim;const d=waypoints[0].clone().sub(actor.position);d.y=0;if(d.length()<.1){waypoints.shift();if(!waypoints.length){moving=false;target=null;if(pendingAction){const action=pendingAction;pendingAction=null;interact(action);}}}else{d.normalize();actor.position.addScaledVector(d,dt*2.1);actor.rotation.y=Math.atan2(d.x,d.z);}}renderer.render(scene,camera);};render();ready=true;return true;
+ const render=()=>{raf=requestAnimationFrame(render);const dt=Math.min(clock.getDelta(),.05);for(const mixer of mixers)mixer.update(dt);if(moving&&target){const actor=activeAvatar||sim;const d=target.clone().sub(actor.position);d.y=0;if(d.length()<.16){moving=false;target=null;if(pendingAction){const action=pendingAction;pendingAction=null;interact(action);}}else{d.normalize();const speed=2.35;const next=actor.position.clone().addScaledVector(d,dt*speed);let blocked=false;for(const o of obstacles){if(Math.hypot(next.x-o.x,next.z-o.z)<o.r+.28){blocked=true;break;}}if(!blocked){actor.position.copy(next);actor.rotation.y=Math.atan2(d.x,d.z);}else{moving=false;target=null;pendingAction=null;}}}renderer.render(scene,camera);};render();ready=true;return true;
  }catch(e){console.error("MI sim init",e);return false;}
 }
 export function moveMISim(dx,dz){const actor=activeAvatar||sim;if(!actor)return;walkTo(actor.position.clone().add(new THREE.Vector3(dx,0,dz).multiplyScalar(1.8)));}
