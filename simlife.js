@@ -242,7 +242,8 @@ function walkTo(p){
  const destination=new THREE.Vector3(THREE.MathUtils.clamp(p.x,-4.9,4.9),0,THREE.MathUtils.clamp(p.z,-3.9,16.8));
  if(actor.userData.miSeated&&!actor.userData.miStandingUp){
   actor.userData.miStandingUp=true;moving=false;target=null;
-  playRocketboxClip(actor,"standUp").then(()=>{actor.userData.miSeated=false;actor.userData.miStandingUp=false;actor.userData.miPose="standing";target=destination;moving=actor.position.distanceTo(target)>.12;if(moving)playLifeClip(actor,"Walk",.2);}).catch(e=>{actor.userData.miStandingUp=false;console.warn("MI stand-up animation unavailable",e);});
+  resetProceduralSit(actor);
+  playRocketboxClip(actor,"standUp").then(()=>{actor.userData.miSeated=false;actor.userData.miStandingUp=false;actor.userData.miPose="standing";target=destination;moving=actor.position.distanceTo(target)>.12;if(moving)playLifeClip(actor,"Walk",.2);}).catch(e=>{actor.userData.miSeated=false;actor.userData.miStandingUp=false;actor.userData.miPose="standing";console.warn("MI stand-up animation unavailable; restored standing pose",e);target=destination;moving=actor.position.distanceTo(target)>.12;if(moving)playLifeClip(actor,"Walk",.2);});
   return;
  }
  target=destination;waypoints=[];moving=actor.position.distanceTo(target)>.12;if(moving)playLifeClip(actor,"Walk",.22);
@@ -310,6 +311,38 @@ async function playRocketboxClip(actor,move,{loop=false,next=null}={}){
  if(next)await playRocketboxClip(actor,next,{loop:true});
  return true;
 }
+function applyProceduralSit(actor){
+ const pose={};
+ const wanted={
+  hips:[0,-.12,0],
+  leftupleg:[1.08,0,0],rightupleg:[1.08,0,0],
+  leftleg:[-1.42,0,0],rightleg:[-1.42,0,0],
+  leftfoot:[.32,0,0],rightfoot:[.32,0,0],
+  spine:[-.08,0,0],spine1:[-.06,0,0]
+ };
+ actor.traverse(o=>{
+  if(!o.isBone)return;
+  const key=o.name.toLowerCase().replace(/[^a-z0-9]/g,"").replace(/^mixamorig/,"");
+  const angles=wanted[key];
+  if(!angles)return;
+  pose[key]={bone:o,quaternion:o.quaternion.clone(),position:o.position.clone()};
+  o.quaternion.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(angles[0],angles[1],angles[2],"XYZ")));
+  if(key==="hips")o.position.y-=.12;
+ });
+ actor.userData.miProceduralSitPose=pose;
+ actor.userData.miSeated=true;
+ actor.userData.miPose="seated";
+ return Object.keys(pose).length>=5;
+}
+function resetProceduralSit(actor){
+ const pose=actor?.userData?.miProceduralSitPose;
+ if(!pose)return;
+ for(const item of Object.values(pose)){
+  item.bone.quaternion.copy(item.quaternion);
+  item.bone.position.copy(item.position);
+ }
+ delete actor.userData.miProceduralSitPose;
+}
 async function setAvatarPose(actor,kind){
  if(!actor)return;
  const clipByAction={tv:"Think",read:"Think",coffee:"Drink",social:"Talk",wave:"Wave",laugh:"Laugh",cheer:"Cheer",phone:"Phone",eat:"Idle",plant:"Idle"};
@@ -318,7 +351,11 @@ async function setAvatarPose(actor,kind){
    await playRocketboxClip(actor,"sitDown");
    actor.userData.miSeated=true;actor.userData.miPose="seated";
    await playRocketboxClip(actor,"sitIdle",{loop:true});
-  }catch(e){actor.userData.miSeated=false;actor.userData.miPose="standing";playLifeClip(actor,"Idle",.3);console.warn("MI sit animation unavailable",e);}
+  }catch(e){
+   const posed=applyProceduralSit(actor);
+   if(!posed)console.warn("MI seated fallback found too few avatar bones",e);
+   else console.warn("MI using visible seated-pose fallback",e);
+  }
   return;
  }
  const clip=clipByAction[kind]||"Idle";
@@ -399,7 +436,7 @@ export function interactMISimObject(kind){
   // Walk around the sofa's side, outside its collision radius, then seat the avatar on the cushion.
   const side=actor.position.x<=center.x? -1:1;
   const approach=new THREE.Vector3(center.x+side*2.42,0,center.z);
-  actor.userData.miSeatAnchor=new THREE.Vector3(center.x,0,center.z+.42);
+  actor.userData.miSeatAnchor=new THREE.Vector3(center.x,0,center.z+Math.max(.28,Math.min(.62,size.z*.2)));
   walkTo(approach);
  }else{
   actor.userData.miSeatAnchor=null;
