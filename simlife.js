@@ -612,6 +612,8 @@ export function interactMISimObject(kind){
    actor.userData.miSleepRestore={position:actor.position.clone(),rotation:actor.rotation.clone()};
    actor.position.set(center.x,bedTop,center.z+Math.min(1.05,size.z*.28));
    actor.rotation.set(-Math.PI/2,0,0);
+   actor.updateMatrixWorld(true);
+   window.__miSleepDiagnostic={bedCenter:center.toArray(),bedSize:size.toArray(),bedBounds:{min:bounds.min.toArray(),max:bounds.max.toArray()},avatarPosition:actor.position.toArray(),avatarRotation:actor.rotation.toArray(),avatarPose:actor.userData.miPose||"before-sleep"};
    target=null;moving=false;pendingAction=null;
    interact("sleep");
    document.dispatchEvent(new CustomEvent("mi-sim-action-start",{detail:{object:found.name,kind}}));
