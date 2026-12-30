@@ -302,9 +302,19 @@ function playLifeClip(actor,name,fade=.28){
 }
 function rocketboxSex(actor){return actor===partner||actor?.name==="Eman"?"f":"m";}
 function rocketboxPath(actor,move){
- const sex=rocketboxSex(actor),folder=move==="sitIdle"?"all_animations_max_motextr_static":"all_animations_max_motextr_xyz";
- const file=move==="sitDown"?(sex+"_sit_down_chair_01.max.fbx"):move==="standUp"?(sex+"_sit_stand_up_chair_01.max.fbx"):(sex+"_sit_chair_idle_neutral_01.max.fbx");
- return rocketboxBase+folder+"/"+file;
+ const sex=rocketboxSex(actor),folder=move==="sitIdle"||move==="drink"||move==="phone"||move==="talk"||move==="wave"||move==="read"||move==="crouch"?"all_animations_max_motextr_static":"all_animations_max_motextr_xyz";
+ const files={
+  sitDown:sex+"_sit_down_chair_01.max.fbx",
+  standUp:sex+"_sit_stand_up_chair_01.max.fbx",
+  sitIdle:sex+"_sit_chair_idle_neutral_01.max.fbx",
+  drink:sex+"_drink_drinking.max.fbx",
+  phone:sex+"_cell_phone_textmessage.max.fbx",
+  talk:sex+"_gestic_talk_neutral_01.max.fbx",
+  wave:sex+"_wave_01.max.fbx",
+  read:sex+"_documentfile_idle.max.fbx",
+  crouch:sex+"_crouch_idle.max.fbx"
+ };
+ return rocketboxBase+folder+"/"+(files[move]||files.sitIdle);
 }
 async function getRocketboxSource(url){
  if(!rocketboxSourceCache.has(url)){
@@ -395,45 +405,36 @@ function resetProceduralSit(actor){
  actor.userData.miPose="standing";
 }async function setAvatarPose(actor,kind){
  if(!actor)return;
- const clipByAction={tv:"Think",read:"Think",coffee:"Drink",social:"Talk",wave:"Wave",laugh:"Laugh",cheer:"Cheer",phone:"Phone",eat:"Idle",cook:"Idle",open:"Idle",sleep:"Idle",change:"Idle",wash:"Idle",toilet:"Idle",shower:"Idle",water:"Idle",plant:"Idle"};
  if(kind==="sit"){
-  const token=(actor.userData.miSitToken||0)+1;
-  actor.userData.miSitToken=token;
-  resetProceduralSit(actor);
-  actor.userData.miSeated=true;
-  actor.userData.miPose="seated";
-  // Use a real sit-down transition followed by a looping seated animation.
-  try{
-   await playRocketboxClip(actor,"sitDown",{next:"sitIdle"});
-   if(actor.userData.miSitToken!==token)return;
-   actor.userData.miSeated=true;
-   actor.userData.miPose="seated";
-   console.info("MI Rocketbox sit-down and seated loop applied");
-   return;
-  }catch(err){
-   if(actor.userData.miSitToken!==token)return;
-   console.warn("MI native chair animation unavailable; trying compatible rig pose",err);
-  }
-  const seated=applyProceduralSit(actor);
-  if(!seated){
-   actor.userData.miSeated=false;
-   actor.userData.miPose="standing";
-   playLifeClip(actor,"Idle",.2);
-   console.error("MI seated pose unavailable: no compatible native or procedural rig");
-  }else{
-   actor.userData.miPose="seated";
-   console.info("MI procedural seated pose applied");
-  }
+  const token=(actor.userData.miSitToken||0)+1;actor.userData.miSitToken=token;
+  resetProceduralSit(actor);actor.userData.miSeated=true;actor.userData.miPose="seated";
+  try{await playRocketboxClip(actor,"sitDown",{next:"sitIdle"});if(actor.userData.miSitToken!==token)return;actor.userData.miSeated=true;actor.userData.miPose="seated";return;}
+  catch(err){if(actor.userData.miSitToken!==token)return;console.warn("MI native chair animation unavailable",err);}
+  if(!applyProceduralSit(actor)){actor.userData.miSeated=false;actor.userData.miPose="standing";playLifeClip(actor,"Idle",.2);console.error("MI seated pose unavailable");}
   return;
  }
- if(actor.userData.miSeated){
-  actor.userData.miSitToken=(actor.userData.miSitToken||0)+1;
-  actor.userData.miSeated=false;
-  resetProceduralSit(actor);
+ if(actor.userData.miSeated){actor.userData.miSitToken=(actor.userData.miSitToken||0)+1;actor.userData.miSeated=false;resetProceduralSit(actor);}
+ const actions={
+  coffee:{move:"drink",loop:true,pose:"drinking"},
+  eat:{move:"drink",loop:true,pose:"eating"},
+  phone:{move:"phone",loop:true,pose:"using-phone"},
+  social:{move:"talk",loop:true,pose:"talking"},
+  wave:{move:"wave",loop:true,pose:"waving"},
+  read:{move:"read",loop:true,pose:"reading"},
+  plant:{move:"crouch",loop:true,pose:"gardening"},
+  water:{move:"crouch",loop:true,pose:"watering"}
+ };
+ const action=actions[kind];
+ if(action){
+  try{await playRocketboxClip(actor,action.move,{loop:action.loop});actor.userData.miPose=action.pose;return;}
+  catch(err){console.warn("MI action animation unavailable:",kind,err);}
  }
- const clip=clipByAction[kind]||"Idle";
- const played=playLifeClip(actor,clip,.38)||playLifeClip(actor,"Idle",.38);
- actor.userData.miPose=played?clip.toLowerCase():"standing";
+ // Do not label an idle animation as sleep/cooking/washing: keep the character
+ // in a truthful standing pose until a matching animation is available.
+ const fallback={tv:"Think",change:"Idle",open:"Idle",cook:"Idle",sleep:"Idle",wash:"Idle",toilet:"Idle",shower:"Idle"};
+ const clip=fallback[kind]||"Idle",played=playLifeClip(actor,clip,.38);
+ actor.userData.miPose=played?(clip==="Idle"?"standing":clip.toLowerCase()):"standing";
+ if(["cook","sleep","wash","toilet","shower","open"].includes(kind))console.warn("MI needs a dedicated animation asset for action:",kind);
 }
 function interact(kind){
  if(!sim)return;
