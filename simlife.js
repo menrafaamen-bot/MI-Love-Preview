@@ -1,12 +1,10 @@
 import * as THREE from "three";
 import { buildMIHome } from "./mi-home.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
-import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { FBXLoader } from "three/addons/loaders/FBXLoader.js";
 import { retargetClip } from "three/addons/utils/SkeletonUtils.js";
 
-let host, scene, camera, renderer, raf, observer, ready=false, initializing=false, furnitureLoadPromise=Promise.resolve(), ktx2Loader=null;
+let host, scene, camera, renderer, raf, observer, ready=false, initializing=false, furnitureLoadPromise=Promise.resolve();
 let sim, selected="mano", target=null, moving=false, waypoints=[], pendingAction=null, yaw=0, zoom=10, cameraPitch=.397;
 let needs={hunger:82,energy:76,hygiene:88,fun:72,social:80};
 let last=0, clock=new THREE.Clock(), objects=[], obstacles=[], rectObstacles=[], mixers=[], partner=null, activeAvatar=null, selectedObject=null;
@@ -18,38 +16,9 @@ const rocketboxBase="https://raw.githubusercontent.com/microsoft/Microsoft-Rocke
 const rocketboxRigNames={"Hips":"Bip01 Pelvis","Spine":"Bip01 Spine","Spine1":"Bip01 Spine1","Spine2":"Bip01 Spine2","Neck":"Bip01 Neck","Head":"Bip01 Head","LeftShoulder":"Bip01 L Clavicle","LeftArm":"Bip01 L UpperArm","LeftForeArm":"Bip01 L Forearm","LeftHand":"Bip01 L Hand","LeftUpLeg":"Bip01 L Thigh","LeftLeg":"Bip01 L Calf","LeftFoot":"Bip01 L Foot","LeftToeBase":"Bip01 L Toe0","RightShoulder":"Bip01 R Clavicle","RightArm":"Bip01 R UpperArm","RightForeArm":"Bip01 R Forearm","RightHand":"Bip01 R Hand","RightUpLeg":"Bip01 R Thigh","RightLeg":"Bip01 R Calf","RightFoot":"Bip01 R Foot","RightToeBase":"Bip01 R Toe0"};
 const mat=(color,roughness=.8,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
 const box=(parent,name,w,h,d,material,x,y,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.name=name;m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;};
-async function loadRealFurniture(url,name,x,z,targetWidth,rotationY=0){
- if(!renderer)throw new Error("WebGL renderer must be ready before loading KTX2 furniture.");
- if(!ktx2Loader){
-  ktx2Loader=new KTX2Loader();
-  ktx2Loader.setTranscoderPath("https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/basis/");
-  ktx2Loader.detectSupport(renderer);
- }
- const loader=new GLTFLoader();
- loader.setKTX2Loader(ktx2Loader);
- loader.setMeshoptDecoder(MeshoptDecoder);
- const gltf=await loader.loadAsync(url);
- const root=gltf.scene;root.name=name;root.updateMatrixWorld(true);
- const bounds=new THREE.Box3().setFromObject(root),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
- const scale=targetWidth/Math.max(size.x,size.z);
- root.scale.setScalar(scale);
- root.rotation.y=rotationY;
- root.position.set(x-center.x*scale, -bounds.min.y*scale, z-center.z*scale);
- root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true; if(o.material){o.material.envMapIntensity=1;}}});
- scene.add(root);
- // Build collision rectangles from individual furniture meshes in imported GLB assets.
- root.updateMatrixWorld(true);
- root.traverse(o=>{
-  if(!o.isMesh)return;
-  const b=new THREE.Box3().setFromObject(o),s=b.getSize(new THREE.Vector3());
-  if(s.y<.28||s.x<.18||s.z<.18||s.x>4.2||s.z>4.2)return;
-  if(b.max.y<.28||b.min.y>2.8)return;
-  rectObstacles.push({minX:b.min.x-.22,maxX:b.max.x+.22,minZ:b.min.z-.22,maxZ:b.max.z+.22});
- });
- return root;
-}
 function makeRoom(){
  const home=buildMIHome(scene);
+ document.dispatchEvent(new CustomEvent("mi-sim-assets",{detail:{furniture:["living-room","kitchen","bedroom","bathroom","shower","toilet"]}}));
  objects=home.objects;
  obstacles=[];
  rectObstacles=home.rectObstacles;
@@ -449,6 +418,6 @@ export async function interactMISimObject(kind){
 }
 export function selectMISim(id){selected=id;document.dispatchEvent(new CustomEvent("mi-sim-select",{detail:{id}}));}
 export function pauseMISimRender(){if(raf){cancelAnimationFrame(raf);raf=0;}}
-export function disposeMISim(){pauseMISimRender();observer?.disconnect();ktx2Loader?.dispose();ktx2Loader=null;renderer?.dispose();ready=false;}
+export function disposeMISim(){pauseMISimRender();observer?.disconnect();renderer?.dispose();ready=false;}
 
 export function rotateMISim(delta){yaw+=delta*.32;updateCamera();}
