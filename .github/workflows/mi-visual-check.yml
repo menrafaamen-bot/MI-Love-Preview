@@ -37,7 +37,7 @@ jobs:
             await page.locator('#mi3d canvas').waitFor({state:'visible',timeout:60000});
             await page.waitForTimeout(18000);
             await page.getByRole('button',{name:/اجلس/}).click({timeout:30000});
-            await page.waitForTimeout(10000);
+            await page.waitForTimeout(18000);
             require('fs').writeFileSync('artifacts/browser-errors.txt',errors.join('\n')||'No browser console/page errors captured.');
             await page.locator('#mi3d').screenshot({path:'artifacts/mi-sofa-after-sit.png',timeout:60000});
             await browser.close();
