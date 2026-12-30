@@ -313,26 +313,26 @@ async function playRocketboxClip(actor,move,{loop=false,next=null}={}){
  return true;
 }
 function applyProceduralSit(actor){
+ const mixer=actor.userData.miMixer;
+ if(mixer)mixer.stopAllAction();
+ actor.userData.miCurrentAction=null;
  const pose={};
- const wanted={
-  hips:[0,-.12,0],
-  leftupleg:[1.08,0,0],rightupleg:[1.08,0,0],
-  leftleg:[-1.42,0,0],rightleg:[-1.42,0,0],
-  leftfoot:[.32,0,0],rightfoot:[.32,0,0],
-  spine:[-.08,0,0],spine1:[-.06,0,0]
- };
+ const wanted={hips:[0,0,0],leftupleg:[1.22,0,0],rightupleg:[1.22,0,0],leftleg:[-1.72,0,0],rightleg:[-1.72,0,0],leftfoot:[.5,0,0],rightfoot:[.5,0,0],spine:[-.10,0,0],spine1:[-.06,0,0]};
+ const aliases={hips:["hips","pelvis"],leftupleg:["leftupleg","leftthigh"],rightupleg:["rightupleg","rightthigh"],leftleg:["leftleg","leftcalf","leftlowerleg"],rightleg:["rightleg","rightcalf","rightlowerleg"],leftfoot:["leftfoot"],rightfoot:["rightfoot"],spine:["spine"],spine1:["spine1","chest"]};
  actor.traverse(o=>{
   if(!o.isBone)return;
-  const key=o.name.toLowerCase().replace(/[^a-z0-9]/g,"").replace(/^mixamorig/,"");
-  const angles=wanted[key];
-  if(!angles)return;
-  pose[key]={bone:o,quaternion:o.quaternion.clone(),position:o.position.clone()};
+  const key=o.name.toLowerCase().replace(/[^a-z0-9]/g,"").replace(/^mixamorig/,"").replace(/^bip01/,"");
+  const target=Object.keys(aliases).find(k=>aliases[k].includes(key));
+  if(!target||pose[target])return;
+  const angles=wanted[target];
+  pose[target]={bone:o,quaternion:o.quaternion.clone(),position:o.position.clone()};
   o.quaternion.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(angles[0],angles[1],angles[2],"XYZ")));
-  if(key==="hips")o.position.y-=.12;
+  if(target==="hips")o.position.y-=.10;
  });
  actor.userData.miProceduralSitPose=pose;
  actor.userData.miSeated=true;
  actor.userData.miPose="seated";
+ console.info("MI procedural seated bones:",Object.keys(pose));
  return Object.keys(pose).length>=5;
 }
 function resetProceduralSit(actor){
@@ -343,20 +343,12 @@ function resetProceduralSit(actor){
   item.bone.position.copy(item.position);
  }
  delete actor.userData.miProceduralSitPose;
-}
-async function setAvatarPose(actor,kind){
+}async function setAvatarPose(actor,kind){
  if(!actor)return;
  const clipByAction={tv:"Think",read:"Think",coffee:"Drink",social:"Talk",wave:"Wave",laugh:"Laugh",cheer:"Cheer",phone:"Phone",eat:"Idle",plant:"Idle"};
  if(kind==="sit"){
-  try{
-   await playRocketboxClip(actor,"sitDown");
-   actor.userData.miSeated=true;actor.userData.miPose="seated";
-   await playRocketboxClip(actor,"sitIdle",{loop:true});
-  }catch(e){
-   const posed=applyProceduralSit(actor);
-   if(!posed)console.warn("MI seated fallback found too few avatar bones",e);
-   else console.warn("MI using visible seated-pose fallback",e);
-  }
+  const posed=applyProceduralSit(actor);
+  if(!posed)console.warn("MI seated pose could not map enough skeleton bones; mapped:",Object.keys(actor.userData.miProceduralSitPose||{}));
   return;
  }
  const clip=clipByAction[kind]||"Idle";
