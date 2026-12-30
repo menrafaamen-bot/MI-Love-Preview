@@ -581,10 +581,10 @@ export function initMISim(element){
  }catch(e){console.error("MI sim init",e);return false;}
 }
 export function moveMISim(dx,dz){const actor=activeAvatar||sim;if(!actor)return;walkTo(actor.position.clone().add(new THREE.Vector3(dx,0,dz).multiplyScalar(1.8)));}
-export function doMISimAction(kind){if(kind==="sit"||kind==="sleep"){selectedObject=objects.find(o=>o.name===(kind==="sit"?"الأريكة":"السرير"))||null;if(selectedObject){interactMISimObject(kind);return;}}interact(kind);}
+export function doMISimAction(kind){if(kind==="sit"||kind==="sleep"){selectedObject=objects.find(o=>o.name===(kind==="sit"?"الأريكة":"السرير"))||null;if(kind==="sleep")window.__miSleepDiagnostic={stage:"dispatch",kind,objectFound:!!selectedObject,objectName:selectedObject?.name||null,meshFound:!!selectedObject?.mesh,actorFound:!!(activeAvatar||sim),objectNames:objects.map(o=>({name:o.name,mesh:!!o.mesh}))};if(selectedObject){interactMISimObject(kind);return;}}interact(kind);}
 export function interactMISimObject(kind){
  const found=selectedObject,actor=activeAvatar||sim;
- if(!found||!found.mesh||!actor)return;
+ if(!found||!found.mesh||!actor){if(kind==="sleep")window.__miSleepDiagnostic={stage:"early-return",objectFound:!!found,objectName:found?.name||null,meshFound:!!found?.mesh,actorFound:!!actor,objectNames:objects.map(o=>({name:o.name,mesh:!!o.mesh}))};return;}
  const bounds=new THREE.Box3().setFromObject(found.mesh),center=bounds.getCenter(new THREE.Vector3()),size=bounds.getSize(new THREE.Vector3());
  pendingAction=kind;
  if(kind==="sit"&&found.name==="الأريكة"){
