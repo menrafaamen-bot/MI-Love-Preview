@@ -318,7 +318,7 @@ function applyProceduralSit(actor){
  actor.userData.miCurrentAction=null;
  const pose={};
  const wanted={hips:[0,0,0],leftupleg:[1.22,0,0],rightupleg:[1.22,0,0],leftleg:[-1.72,0,0],rightleg:[-1.72,0,0],leftfoot:[.5,0,0],rightfoot:[.5,0,0],spine:[-.10,0,0],spine1:[-.06,0,0]};
- const aliases={hips:["hips","pelvis"],leftupleg:["leftupleg","leftthigh"],rightupleg:["rightupleg","rightthigh"],leftleg:["leftleg","leftcalf","leftlowerleg"],rightleg:["rightleg","rightcalf","rightlowerleg"],leftfoot:["leftfoot"],rightfoot:["rightfoot"],spine:["spine"],spine1:["spine1","chest"]};
+ const aliases={hips:["hips","pelvis"],leftupleg:["leftupleg","leftupperleg","leftthigh","lthigh"],rightupleg:["rightupleg","rightupperleg","rightthigh","rthigh"],leftleg:["leftleg","leftcalf","leftlowerleg","lcalf"],rightleg:["rightleg","rightcalf","rightlowerleg","rcalf"],leftfoot:["leftfoot","lfoot"],rightfoot:["rightfoot","rfoot"],spine:["spine"],spine1:["spine1","chest"]};
  actor.traverse(o=>{
   if(!o.isBone)return;
   const key=o.name.toLowerCase().replace(/[^a-z0-9]/g,"").replace(/^mixamorig/,"").replace(/^bip01/,"");
@@ -333,7 +333,8 @@ function applyProceduralSit(actor){
  actor.userData.miSeated=true;
  actor.userData.miPose="seated";
  console.info("MI procedural seated bones:",Object.keys(pose));
- return Object.keys(pose).length>=5;
+ const required=["hips","leftupleg","rightupleg","leftleg","rightleg"];
+ return required.every(key=>!!pose[key]);
 }
 function resetProceduralSit(actor){
  const pose=actor?.userData?.miProceduralSitPose;
@@ -429,7 +430,7 @@ export function interactMISimObject(kind){
   // Walk around the sofa's side, outside its collision radius, then seat the avatar on the cushion.
   const side=actor.position.x<=center.x? -1:1;
   const approach=new THREE.Vector3(center.x+side*2.42,0,center.z);
-  actor.userData.miSeatAnchor=new THREE.Vector3(center.x,0,center.z+Math.max(.28,Math.min(.62,size.z*.2)));
+  actor.userData.miSeatAnchor=new THREE.Vector3(center.x,0,center.z+Math.max(.48,Math.min(.85,size.z*.32)));
   walkTo(approach);
  }else{
   actor.userData.miSeatAnchor=null;
