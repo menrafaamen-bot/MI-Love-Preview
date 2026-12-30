@@ -181,32 +181,27 @@ function makeHouseRooms(){
    };
    let mapped=[];
    if(name==="غرفة المعيشة الواقعية"){
-    mapped=[assign("الأريكة",/sofa|couch|sectional/),assign("التلفاز",/television|\btv\b|screen/),assign("طاولة القهوة",/coffee.?table|table/),assign("مكتبة الكتب",/book.?case|bookshelf|shelf/)];
-   }else if(name==="غرفة النوم"){
-    mapped=[assign("السرير",/bed|mattress/),assign("خزانة الملابس",/wardrobe|closet|cabinet/)];
-   }else if(name==="مغسلة الحمّام"){
-    mapped=[assign("الحمّام",/vanity|sink|basin/)];
+    mapped=[assign("الأريكة",/sofa|couch|sectional/),assign("التلفاز",/television|tv|screen/),assign("طاولة القهوة",/coffee.?table/),assign("مكتبة الكتب",/book.?case|bookshelf|shelf/),assign("السرير",/bed|mattress/),assign("خزانة الملابس",/wardrobe|closet/)];
    }else if(name==="المطبخ الواقعي"){
     mapped=[assign("المطبخ",/kitchen|counter|island|cabinet/),assign("الثلاجة",/fridge|refrigerator/)];
+   }else if(name==="الحمّام الواقعي"){
+    mapped=[assign("الحمّام",/vanity|sink|basin/),assign("المرحاض",/toilet|wc/),assign("حوض الاستحمام",/bath|tub/)];
    }else{
     const item=objects.find(o=>o.name===name);
     if(item){item.mesh=model;mapped=[true];}
    }
    // Remove primitive stand-ins only when the imported room exposes a matching object.
    if(mapped.some(Boolean)){
-    const fallbackNames=name==="غرفة المعيشة الواقعية"?["sofa","coffee table","tv console","television","bookcase"]:name==="غرفة النوم"?["bed frame","mattress","wardrobe"]:name==="المطبخ الواقعي"?["kitchen lower cabinets","kitchen island","fridge"]:name==="مغسلة الحمّام"?["bath vanity","bath basin"]:removeNames;
+    const fallbackNames=name==="غرفة المعيشة الواقعية"?["floor","floor plank","back wall","left wall","right wall","window frame","window glass","window mullion","window crossbar","curtain","rug","rug inset","sofa","sofa base","sofa back","sofa arm","seat cushion","throw pillow","coffee table","table top","table leg","book","vase","tv console","television","tv screen","bookcase","shelf","floor lamp","dining table","chair seat","chair back","bedroom floor","bed frame","mattress","duvet","bed pillow","headboard","bedside table","bedside lamp base","bedside lamp shade","wardrobe","wardrobe door seam"]:name==="المطبخ الواقعي"?["kitchen lower cabinets","kitchen stone counter","kitchen upper cabinets","backsplash","sink","fridge","fridge handle","kitchen island","island top","bar stool seat","bar stool stem"]:name==="الحمّام الواقعي"?["bath vanity","bath basin","toilet","shower tray","shower glass","shower top rail"]:removeNames;
     for(const oldName of fallbackNames){const matches=[];scene.traverse(o=>{if(o!==model&&o.name===oldName)matches.push(o);});for(const old of matches)old.parent?.remove(old);}
    }
    document.dispatchEvent(new CustomEvent("mi-sim-assets",{detail:{furniture:[name],mapped:mapped.filter(Boolean).length}}));
   }catch(err){console.warn("MI real asset unavailable:",name,err);}
  };
- replaceWithGLB("https://mint.gg/free-3d-models/download/furnished-living-room.glb","غرفة المعيشة الواقعية",0,0,5.0,["real-sofa","sofa","sofa base","sofa back","sofa arm","seat cushion","throw pillow","coffee table","table top","table leg","book","vase","television","tv screen","tv console","bookcase","shelf","floor lamp","curtain","rug","rug inset"]);
- replaceWithGLB("https://mint.gg/free-3d-models/download/bedroom-interior.glb","غرفة النوم",0,11.8,4.4,["bed frame","mattress","duvet","bed pillow","headboard","bedside table","bedside lamp base","bedside lamp shade","wardrobe","wardrobe door seam"]);
- replaceWithGLB("https://mint.gg/free-3d-models/download/modern-kitchen-interior.glb","المطبخ الواقعي",0,7.25,4.4,["kitchen lower cabinets","kitchen stone counter","kitchen upper cabinets","backsplash","sink","fridge","fridge handle","kitchen island","island top","bar stool seat","bar stool stem"]);
- replaceWithGLB("https://mint.gg/free-3d-models/download/wooden-bathroom-vanity.glb","مغسلة الحمّام",1.55,15.1,1.5,["bath vanity","bath basin"]);
- replaceWithGLB("https://mint.gg/free-3d-models/download/white-porcelain-toilet.glb","المرحاض",4.25,16.3,.92,[]);
- replaceWithGLB("https://mint.gg/free-3d-models/download/modern-freestanding-bathtub.glb","حوض الاستحمام",-3.7,15.85,1.65,["shower tray","shower glass","shower top rail"]);
- obstacles.push({x:-3.35,z:6.05,r:1.25},{x:1.25,z:6.15,r:.82},{x:2.65,z:8.1,r:1.45},{x:-2.6,z:11.8,r:2.0},{x:3.75,z:12.25,r:1.45},{x:-3.7,z:15.85,r:1.2},{x:1.55,z:15.1,r:1.05},{x:4.25,z:16.3,r:.78},{x:-4.55,z:10.15,r:.58},{x:-.65,z:10.15,r:.58},{x:2.6,z:9.0,r:.55},{x:4.25,z:2.8,r:.55},{x:3.1,z:3.7,r:.55});
+ replaceWithGLB("https://cdn.3dassets.dev/assets/38818/v1/model.glb","غرفة المعيشة الواقعية",0,0,10.06,[]);
+ replaceWithGLB("https://cdn.3dassets.dev/assets/17931/v1/model.glb","المطبخ الواقعي",0,7.25,5.32,[]);
+ replaceWithGLB("https://cdn.3dassets.dev/assets/17932/v1/model.glb","الحمّام الواقعي",0,16.55,3.667,[]);
+ obstacles.push({x:-3.35,z:6.05,r:1.25},{x:1.25,z:6.15,r:.82},{x:2.65,z:8.1,r:1.45},{x:-3.7,z:15.85,r:1.2},{x:1.55,z:15.1,r:1.05},{x:4.25,z:16.3,r:.78},{x:-4.55,z:10.15,r:.58},{x:-.65,z:10.15,r:.58},{x:2.6,z:9.0,r:.55});
 }
 function makeAvatar(){
  const root=new THREE.Group();root.name="Mano-loading";scene.add(root);
