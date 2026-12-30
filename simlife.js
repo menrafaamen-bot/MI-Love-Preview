@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { FBXLoader } from "three/addons/loaders/FBXLoader.js";
 import { retargetClip } from "three/addons/utils/SkeletonUtils.js";
 
@@ -23,6 +24,7 @@ async function loadRealFurniture(url,name,x,z,targetWidth,rotationY=0){
  }
  const loader=new GLTFLoader();
  loader.setKTX2Loader(ktx2Loader);
+ loader.setMeshoptDecoder(MeshoptDecoder);
  const gltf=await loader.loadAsync(url);
  const root=gltf.scene;root.name=name;root.updateMatrixWorld(true);
  const bounds=new THREE.Box3().setFromObject(root),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
