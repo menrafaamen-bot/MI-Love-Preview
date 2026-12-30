@@ -1,11 +1,16 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { FBXLoader } from "three/addons/loaders/FBXLoader.js";
+import { retargetClip } from "three/addons/utils/SkeletonUtils.js";
 
 let host, scene, camera, renderer, raf, observer, ready=false;
 let sim, selected="mano", target=null, moving=false, waypoints=[], pendingAction=null, yaw=0, zoom=10;
 let needs={hunger:82,energy:76,hygiene:88,fun:72,social:80};
 let last=0, clock=new THREE.Clock(), objects=[], obstacles=[], rectObstacles=[], mixers=[], partner=null, activeAvatar=null, selectedObject=null;
 const ray=new THREE.Raycaster(), pointer=new THREE.Vector2();
+const rocketboxSourceCache=new Map();
+const rocketboxBase="https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Animations/";
+const rocketboxRigNames={"Hips":"Bip01 Pelvis","Spine":"Bip01 Spine","Spine1":"Bip01 Spine1","Spine2":"Bip01 Spine2","Neck":"Bip01 Neck","Head":"Bip01 Head","LeftShoulder":"Bip01 L Clavicle","LeftArm":"Bip01 L UpperArm","LeftForeArm":"Bip01 L Forearm","LeftHand":"Bip01 L Hand","LeftUpLeg":"Bip01 L Thigh","LeftLeg":"Bip01 L Calf","LeftFoot":"Bip01 L Foot","LeftToeBase":"Bip01 L Toe0","RightShoulder":"Bip01 R Clavicle","RightArm":"Bip01 R UpperArm","RightForeArm":"Bip01 R Forearm","RightHand":"Bip01 R Hand","RightUpLeg":"Bip01 R Thigh","RightLeg":"Bip01 R Calf","RightFoot":"Bip01 R Foot","RightToeBase":"Bip01 R Toe0"};
 const mat=(color,roughness=.8,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
 const box=(parent,name,w,h,d,material,x,y,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.name=name;m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;};
 async function loadRealFurniture(url,name,x,z,targetWidth,rotationY=0){
@@ -234,8 +239,13 @@ async function upgradeLifeCharacters(){
 function updateCamera(){const focus=new THREE.Vector3(0,1.18,.45);const dir=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw));camera.position.set(focus.x+dir.x*zoom,focus.y+zoom*.42,focus.z+dir.z*zoom);camera.lookAt(focus);camera.updateProjectionMatrix();}
 function walkTo(p){
  const actor=activeAvatar||sim;if(!actor||!p)return;
- const x=THREE.MathUtils.clamp(p.x,-4.9,4.9),z=THREE.MathUtils.clamp(p.z,-3.9,16.8);
- target=new THREE.Vector3(x,0,z);waypoints=[];moving=actor.position.distanceTo(target)>.12;if(moving)playLifeClip(actor,"Walk",.22);
+ const destination=new THREE.Vector3(THREE.MathUtils.clamp(p.x,-4.9,4.9),0,THREE.MathUtils.clamp(p.z,-3.9,16.8));
+ if(actor.userData.miSeated&&!actor.userData.miStandingUp){
+  actor.userData.miStandingUp=true;moving=false;target=null;
+  playRocketboxClip(actor,"standUp").then(()=>{actor.userData.miSeated=false;actor.userData.miStandingUp=false;actor.userData.miPose="standing";target=destination;moving=actor.position.distanceTo(target)>.12;if(moving)playLifeClip(actor,"Walk",.2);}).catch(e=>{actor.userData.miStandingUp=false;console.warn("MI stand-up animation unavailable",e);});
+  return;
+ }
+ target=destination;waypoints=[];moving=actor.position.distanceTo(target)>.12;if(moving)playLifeClip(actor,"Walk",.22);
 }
 function playLifeClip(actor,name,fade=.28){
  if(!actor)return false;
@@ -252,14 +262,64 @@ function playLifeClip(actor,name,fade=.28){
  actor.userData.miCurrentClip=clip.name;
  return true;
 }
-function setAvatarPose(actor,kind){
+function rocketboxSex(actor){return actor===partner||actor?.name==="Eman"?"f":"m";}
+function rocketboxPath(actor,move){
+ const sex=rocketboxSex(actor),folder=move==="sitIdle"?"all_animations_max_motextr_static":"all_animations_max_motextr_xyz";
+ const file=move==="sitDown"?(sex+"_sit_down_chair_01.max.fbx"):move==="standUp"?(sex+"_sit_stand_up_chair_01.max.fbx"):(sex+"_sit_chair_idle_neutral_01.max.fbx");
+ return rocketboxBase+folder+"/"+file;
+}
+async function getRocketboxSource(url){
+ if(!rocketboxSourceCache.has(url)){
+  const promise=new FBXLoader().loadAsync(url).catch(err=>{rocketboxSourceCache.delete(url);throw err;});
+  rocketboxSourceCache.set(url,promise);
+ }
+ return rocketboxSourceCache.get(url);
+}
+async function getRocketboxClip(actor,move){
+ actor.userData.miRocketboxClips=actor.userData.miRocketboxClips||{};
+ if(actor.userData.miRocketboxClips[move])return actor.userData.miRocketboxClips[move];
+ const source=await getRocketboxSource(rocketboxPath(actor,move));
+ let sourceMesh=null,targetMesh=null;
+ source.traverse(o=>{if(!sourceMesh&&o.isSkinnedMesh)sourceMesh=o;});
+ actor.traverse(o=>{if(!targetMesh&&o.isSkinnedMesh)targetMesh=o;});
+ if(!sourceMesh||!targetMesh||!source.animations?.length)throw new Error("Rocketbox animation rig unavailable: "+move);
+ const names={};
+ for(const [targetName,sourceName] of Object.entries(rocketboxRigNames))names["mixamorig:"+targetName]=sourceName;
+ const clip=retargetClip(targetMesh,sourceMesh,source.animations[0],{names,hip:"Bip01 Pelvis",fps:30,useFirstFramePosition:false});
+ clip.name="RB_"+move;
+ actor.userData.miRocketboxClips[move]=clip;
+ return clip;
+}
+async function playRocketboxClip(actor,move,{loop=false,next=null}={}){
+ const mixer=actor?.userData.miMixer;if(!mixer)return false;
+ const clip=await getRocketboxClip(actor,move);
+ const action=mixer.clipAction(clip),previous=actor.userData.miCurrentAction;
+ action.reset().setEffectiveWeight(1).setLoop(loop?THREE.LoopRepeat:THREE.LoopOnce,loop?Infinity:1);
+ action.clampWhenFinished=!loop;action.play();
+ if(previous&&previous!==action)action.crossFadeFrom(previous,.24,false);
+ actor.userData.miCurrentAction=action;actor.userData.miCurrentClip=clip.name;
+ if(loop)return true;
+ await new Promise(resolve=>{
+  const done=e=>{if(e.action!==action)return;mixer.removeEventListener("finished",done);resolve(true);};
+  mixer.addEventListener("finished",done);
+ });
+ if(next)await playRocketboxClip(actor,next,{loop:true});
+ return true;
+}
+async function setAvatarPose(actor,kind){
  if(!actor)return;
- // Use the motion-captured clips already embedded in both Rocketbox characters.
- // Sit and lie-down are deliberately not faked: those clips are not in the current GLBs yet.
- const clipByAction={tv:"Think",read:"Think",coffee:"Drink",social:"Talk",wave:"Wave",laugh:"Laugh",cheer:"Cheer",phone:"Phone",sit:"Idle",sleep:"Idle",eat:"Idle",plant:"Idle"};
+ const clipByAction={tv:"Think",read:"Think",coffee:"Drink",social:"Talk",wave:"Wave",laugh:"Laugh",cheer:"Cheer",phone:"Phone",eat:"Idle",plant:"Idle"};
+ if(kind==="sit"){
+  try{
+   await playRocketboxClip(actor,"sitDown");
+   actor.userData.miSeated=true;actor.userData.miPose="seated";
+   await playRocketboxClip(actor,"sitIdle",{loop:true});
+  }catch(e){actor.userData.miSeated=false;actor.userData.miPose="standing";playLifeClip(actor,"Idle",.3);console.warn("MI sit animation unavailable",e);}
+  return;
+ }
  const clip=clipByAction[kind]||"Idle";
  const played=playLifeClip(actor,clip,.38)||playLifeClip(actor,"Idle",.38);
- actor.userData.miPose=(kind==="sit"||kind==="sleep")?"standing-awaiting-dedicated-animation":(played?clip.toLowerCase():"standing");
+ actor.userData.miPose=played?clip.toLowerCase():"standing";
 }
 function interact(kind){
  if(!sim)return;
