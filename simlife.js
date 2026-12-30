@@ -81,8 +81,6 @@ function makeRoom(){
  box(table,"table top",2.05,.14,1.05,mat("#73523d"),0,.62,0);
  for(const x of [-.83,.83])for(const z of [-.37,.37])box(table,"table leg",.09,.58,.09,mat("#594333"),x,.29,z);
  box(table,"book",.48,.055,.34,mat("#d9d0c0"),-.42,.72,.08);
- objects.push({name:"طاولة القهوة",mesh:table,actions:[{label:"رتّب الطاولة",kind:"read"},{label:"اجلس بجانب الطاولة",kind:"sit"}]});
- objects.push({name:"الأريكة",mesh:sofa,actions:[{label:"اجلس واسترخِ",kind:"sit"},{label:"شاهد التلفاز",kind:"tv"},{label:"تحدث مع إيمان",kind:"social"}]});
  const vase=new THREE.Mesh(new THREE.CylinderGeometry(.12,.17,.36,18),mat("#d2b79a"));vase.position.set(.48,.86,-.12);table.add(vase);
  // TV console
  box(scene,"tv console",2.5,.55,.52,mat("#80624b"),-3.7,.3,.3);
