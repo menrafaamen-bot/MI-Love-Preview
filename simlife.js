@@ -20,6 +20,7 @@ function makeRoom(){
  const home=buildMIHome(scene);
  document.dispatchEvent(new CustomEvent("mi-sim-assets",{detail:{furniture:["living-room","kitchen","bedroom","bathroom","shower","toilet"]}}));
  objects=home.objects;
+ window.__miHomeDiagnostics={isolated:true,legacyFurniturePipeline:false,rooms:["living-room","kitchen","bedroom","bathroom"],interactiveObjects:objects.map(o=>o.name)};
  obstacles=[];
  rectObstacles=home.rectObstacles;
  furnitureLoadPromise=home.furnitureLoadPromise;
