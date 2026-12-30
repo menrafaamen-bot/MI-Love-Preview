@@ -325,7 +325,7 @@ export function initMISim(element){
  let pinch=0;renderer.domElement.addEventListener("touchstart",e=>{if(e.touches.length===2)pinch=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);},{passive:true});renderer.domElement.addEventListener("touchmove",e=>{if(e.touches.length===2){const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);zoom=THREE.MathUtils.clamp(zoom+(pinch-d)*.025,7,15);pinch=d;updateCamera();}},{passive:true});
  observer=new ResizeObserver(()=>{const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);});observer.observe(host);
  upgradeLifeCharacters();
- const render=()=>{raf=requestAnimationFrame(render);const dt=Math.min(clock.getDelta(),.05);for(const mixer of mixers)mixer.update(dt);if(moving&&target){const actor=activeAvatar||sim;const d=target.clone().sub(actor.position);d.y=0;if(d.length()<.16){moving=false;target=null;if(pendingAction){const action=pendingAction;pendingAction=null;interact(action);}}else{d.normalize();const speed=2.35;const next=actor.position.clone().addScaledVector(d,dt*speed);const radius=.34;const clear=(p)=>obstacles.every(o=>Math.hypot(p.x-o.x,p.z-o.z)>=o.r+radius)&&rectObstacles.every(o=>p.x<o.minX-radius||p.x>o.maxX+radius||p.z<o.minZ-radius||p.z>o.maxZ+radius);let resolved=next;if(!clear(next)){const slideX=actor.position.clone();slideX.x=next.x;const slideZ=actor.position.clone();slideZ.z=next.z;if(clear(slideX))resolved=slideX;else if(clear(slideZ))resolved=slideZ;else{moving=false;target=null;pendingAction=null;resolved=null;}}if(resolved){actor.position.copy(resolved);actor.rotation.y=Math.atan2(d.x,d.z);}}}renderer.render(scene,camera);};render();ready=true;return true;
+ const render=()=>{raf=requestAnimationFrame(render);const dt=Math.min(clock.getDelta(),.05);for(const mixer of mixers)mixer.update(dt);if(moving&&target){const actor=activeAvatar||sim;const d=target.clone().sub(actor.position);d.y=0;if(d.length()<.16){moving=false;target=null;if(pendingAction){const action=pendingAction;pendingAction=null;if(action==="sit"&&actor.userData.miSeatAnchor){actor.position.copy(actor.userData.miSeatAnchor);actor.rotation.y=0;actor.userData.miSeatAnchor=null;}interact(action);}}else{d.normalize();const speed=2.35;const next=actor.position.clone().addScaledVector(d,dt*speed);const radius=.34;const clear=(p)=>obstacles.every(o=>Math.hypot(p.x-o.x,p.z-o.z)>=o.r+radius)&&rectObstacles.every(o=>p.x<o.minX-radius||p.x>o.maxX+radius||p.z<o.minZ-radius||p.z>o.maxZ+radius);let resolved=next;if(!clear(next)){const slideX=actor.position.clone();slideX.x=next.x;const slideZ=actor.position.clone();slideZ.z=next.z;if(clear(slideX))resolved=slideX;else if(clear(slideZ))resolved=slideZ;else{moving=false;target=null;pendingAction=null;resolved=null;}}if(resolved){actor.position.copy(resolved);actor.rotation.y=Math.atan2(d.x,d.z);}}}renderer.render(scene,camera);};render();ready=true;return true;
  }catch(e){console.error("MI sim init",e);return false;}
 }
 export function moveMISim(dx,dz){const actor=activeAvatar||sim;if(!actor)return;walkTo(actor.position.clone().add(new THREE.Vector3(dx,0,dz).multiplyScalar(1.8)));}
@@ -336,9 +336,13 @@ export function interactMISimObject(kind){
  const bounds=new THREE.Box3().setFromObject(found.mesh),center=bounds.getCenter(new THREE.Vector3()),size=bounds.getSize(new THREE.Vector3());
  pendingAction=kind;
  if(kind==="sit"&&found.name==="الأريكة"){
-  const seatPoint=new THREE.Vector3(center.x,0,bounds.max.z+.38);
-  walkTo(seatPoint);actor.rotation.y=0;
+  // Walk around the sofa's side, outside its collision radius, then seat the avatar on the cushion.
+  const side=actor.position.x<=center.x? -1:1;
+  const approach=new THREE.Vector3(center.x+side*2.42,0,center.z);
+  actor.userData.miSeatAnchor=new THREE.Vector3(center.x,0,center.z);
+  walkTo(approach);
  }else{
+  actor.userData.miSeatAnchor=null;
   const away=actor.position.clone().sub(center);away.y=0;if(away.lengthSq()<.01)away.set(0,0,1);away.normalize();
   walkTo(center.addScaledVector(away,Math.max(size.x,size.z)*.5+.85));
  }
