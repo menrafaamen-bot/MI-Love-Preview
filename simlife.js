@@ -235,40 +235,31 @@ function updateCamera(){const focus=new THREE.Vector3(0,1.18,.45);const dir=new 
 function walkTo(p){
  const actor=activeAvatar||sim;if(!actor||!p)return;
  const x=THREE.MathUtils.clamp(p.x,-4.9,4.9),z=THREE.MathUtils.clamp(p.z,-3.9,16.8);
- target=new THREE.Vector3(x,0,z);waypoints=[];moving=actor.position.distanceTo(target)>.12;
+ target=new THREE.Vector3(x,0,z);waypoints=[];moving=actor.position.distanceTo(target)>.12;if(moving)playLifeClip(actor,"Walk",.22);
+}
+function playLifeClip(actor,name,fade=.28){
+ if(!actor)return false;
+ const mixer=actor.userData.miMixer,clips=actor.userData.miClips||[];
+ if(!mixer||!clips.length)return false;
+ const clip=clips.find(c=>c.name===name)||clips.find(c=>c.name.toLowerCase()===String(name).toLowerCase());
+ if(!clip)return false;
+ const next=mixer.clipAction(clip),prev=actor.userData.miCurrentAction;
+ if(prev===next&&next.isRunning())return true;
+ next.reset().setEffectiveWeight(1).setLoop(THREE.LoopRepeat,Infinity).play();
+ if(prev&&prev!==next)next.crossFadeFrom(prev,fade,false);
+ else if(prev!==next&&prev)prev.stop();
+ actor.userData.miCurrentAction=next;
+ actor.userData.miCurrentClip=clip.name;
+ return true;
 }
 function setAvatarPose(actor,kind){
  if(!actor)return;
- const sit=kind==="sit",mixer=actor.userData.miMixer;
- if(mixer)mixer.stopAllAction();
- if(!actor.userData.miBasePose){
-  const bones=[];actor.traverse(node=>{if(node.isBone)bones.push(node);});
-  actor.userData.miBasePose={scale:actor.scale.clone(),bones:bones.map(b=>({bone:b,rotation:b.rotation.clone()}))};
- }
- const base=actor.userData.miBasePose;
- actor.scale.copy(base.scale);
- for(const item of base.bones)item.bone.rotation.copy(item.rotation);
- actor.userData.miPose=sit?"sitting":"standing";
- if(sit){
-  // Mixamo character assets use the "mixamorig:" bone-name prefix.
-  const find=suffix=>base.bones.find(x=>new RegExp(suffix+"$","i").test(x.bone.name));
-  const lh=find("LeftUpLeg"),rh=find("RightUpLeg"),lk=find("LeftLeg"),rk=find("RightLeg");
-  const spine=find("Spine"),spine1=find("Spine1"),la=find("LeftArm"),ra=find("RightArm"),le=find("LeftForeArm"),re=find("RightForeArm");
-  if(lh&&rh&&lk&&rk){
-   lh.bone.rotation.x=lh.rotation.x-1.12;rh.bone.rotation.x=rh.rotation.x-1.12;
-   lk.bone.rotation.x=lk.rotation.x+1.32;rk.bone.rotation.x=rk.rotation.x+1.32;
-   if(spine)spine.bone.rotation.x=spine.rotation.x-.10;
-   if(spine1)spine1.bone.rotation.x=spine1.rotation.x-.06;
-   // Lower both upper arms from the spread rest pose and bend elbows toward the lap.
-   if(la)la.bone.rotation.z=la.rotation.z-.62;
-   if(ra)ra.bone.rotation.z=ra.rotation.z+.62;
-   if(le)le.bone.rotation.x=le.rotation.x-.28;
-   if(re)re.bone.rotation.x=re.rotation.x-.28;
-  }else{console.warn("MI sitting pose unavailable: required leg bones not found");actor.userData.miPose="standing";}
- }else if(mixer){
-  const idle=(actor.userData.miClips||[]).find(a=>/idle|standing/i.test(a.name));
-  if(idle)mixer.clipAction(idle).reset().play();
- }
+ // Use the motion-captured clips already embedded in both Rocketbox characters.
+ // Sit and lie-down are deliberately not faked: those clips are not in the current GLBs yet.
+ const clipByAction={tv:"Think",read:"Think",coffee:"Drink",social:"Talk",wave:"Wave",laugh:"Laugh",cheer:"Cheer",phone:"Phone",sit:"Idle",sleep:"Idle",eat:"Idle",plant:"Idle"};
+ const clip=clipByAction[kind]||"Idle";
+ const played=playLifeClip(actor,clip,.38)||playLifeClip(actor,"Idle",.38);
+ actor.userData.miPose=(kind==="sit"||kind==="sleep")?"standing-awaiting-dedicated-animation":(played?clip.toLowerCase():"standing");
 }
 function interact(kind){
  if(!sim)return;
@@ -330,7 +321,7 @@ export function initMISim(element){
  let pinch=0;renderer.domElement.addEventListener("touchstart",e=>{if(e.touches.length===2)pinch=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);},{passive:true});renderer.domElement.addEventListener("touchmove",e=>{if(e.touches.length===2){const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);zoom=THREE.MathUtils.clamp(zoom+(pinch-d)*.025,7,15);pinch=d;updateCamera();}},{passive:true});
  observer=new ResizeObserver(()=>{const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);});observer.observe(host);
  upgradeLifeCharacters();
- const render=()=>{raf=requestAnimationFrame(render);const dt=Math.min(clock.getDelta(),.05);for(const mixer of mixers)mixer.update(dt);if(moving&&target){const actor=activeAvatar||sim;const d=target.clone().sub(actor.position);d.y=0;if(d.length()<.16){moving=false;target=null;if(pendingAction){const action=pendingAction;pendingAction=null;if(action==="sit"&&actor.userData.miSeatAnchor){actor.position.copy(actor.userData.miSeatAnchor);actor.rotation.y=-Math.PI/2;actor.userData.miSeatAnchor=null;}interact(action);}}else{d.normalize();const speed=2.35;const next=actor.position.clone().addScaledVector(d,dt*speed);const radius=.34;const clear=(p)=>obstacles.every(o=>Math.hypot(p.x-o.x,p.z-o.z)>=o.r+radius)&&rectObstacles.every(o=>p.x<o.minX-radius||p.x>o.maxX+radius||p.z<o.minZ-radius||p.z>o.maxZ+radius);let resolved=next;if(!clear(next)){const slideX=actor.position.clone();slideX.x=next.x;const slideZ=actor.position.clone();slideZ.z=next.z;if(clear(slideX))resolved=slideX;else if(clear(slideZ))resolved=slideZ;else{moving=false;target=null;pendingAction=null;resolved=null;}}if(resolved){actor.position.copy(resolved);actor.rotation.y=Math.atan2(d.x,d.z);}}}renderer.render(scene,camera);};render();ready=true;return true;
+ const render=()=>{raf=requestAnimationFrame(render);const dt=Math.min(clock.getDelta(),.05);for(const mixer of mixers)mixer.update(dt);if(moving&&target){const actor=activeAvatar||sim;const d=target.clone().sub(actor.position);d.y=0;if(d.length()<.16){moving=false;target=null;playLifeClip(actor,"Idle",.22);if(pendingAction){const action=pendingAction;pendingAction=null;if(action==="sit"&&actor.userData.miSeatAnchor){actor.position.copy(actor.userData.miSeatAnchor);actor.rotation.y=-Math.PI/2;actor.userData.miSeatAnchor=null;}interact(action);}}else{d.normalize();const speed=2.35;const next=actor.position.clone().addScaledVector(d,dt*speed);const radius=.34;const clear=(p)=>obstacles.every(o=>Math.hypot(p.x-o.x,p.z-o.z)>=o.r+radius)&&rectObstacles.every(o=>p.x<o.minX-radius||p.x>o.maxX+radius||p.z<o.minZ-radius||p.z>o.maxZ+radius);let resolved=next;if(!clear(next)){const slideX=actor.position.clone();slideX.x=next.x;const slideZ=actor.position.clone();slideZ.z=next.z;if(clear(slideX))resolved=slideX;else if(clear(slideZ))resolved=slideZ;else{moving=false;target=null;pendingAction=null;playLifeClip(actor,"Idle",.22);resolved=null;}}if(resolved){actor.position.copy(resolved);actor.rotation.y=Math.atan2(d.x,d.z);}}}renderer.render(scene,camera);};render();ready=true;return true;
  }catch(e){console.error("MI sim init",e);return false;}
 }
 export function moveMISim(dx,dz){const actor=activeAvatar||sim;if(!actor)return;walkTo(actor.position.clone().add(new THREE.Vector3(dx,0,dz).multiplyScalar(1.8)));}
