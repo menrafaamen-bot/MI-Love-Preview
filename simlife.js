@@ -474,7 +474,7 @@ export function interactMISimObject(kind){
   const seatSize=seatBounds.getSize(new THREE.Vector3());
   const sofaBounds=new THREE.Box3().setFromObject(found.mesh);
   const sofaCenter=sofaBounds.getCenter(new THREE.Vector3());
-  const seatZ=found.seatMesh?seatCenter.z+seatSize.z*.78:sofaCenter.z+sofaBounds.getSize(new THREE.Vector3()).z*.28;
+  const seatZ=found.seatMesh?seatCenter.z+seatSize.z*.78:sofaCenter.z+sofaBounds.getSize(new THREE.Vector3()).z*.55;
   actor.userData.miSeatAnchor={x:seatCenter.x,z:seatZ,top:seatBounds.max.y};
   target=null;moving=false;pendingAction=null;
   actor.userData.miSitToken=(actor.userData.miSitToken||0)+1;
