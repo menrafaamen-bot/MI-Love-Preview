@@ -5,7 +5,7 @@ import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { FBXLoader } from "three/addons/loaders/FBXLoader.js";
 import { retargetClip } from "three/addons/utils/SkeletonUtils.js";
 
-let host, scene, camera, renderer, raf, observer, ready=false, ktx2Loader=null;
+let host, scene, camera, renderer, raf, observer, ready=false, initializing=false, furnitureLoadPromise=Promise.resolve(), ktx2Loader=null;
 let sim, selected="mano", target=null, moving=false, waypoints=[], pendingAction=null, yaw=0, zoom=10, cameraPitch=.397;
 let needs={hunger:82,energy:76,hygiene:88,fun:72,social:80};
 let last=0, clock=new THREE.Clock(), objects=[], obstacles=[], rectObstacles=[], mixers=[], partner=null, activeAvatar=null, selectedObject=null;
@@ -156,9 +156,8 @@ function makeHouseRooms(){
  // tasteful ceiling spots and framed wall art.
  for(const z of [6.5,11.3,15.6]){const light=new THREE.PointLight(0xffdfb5,1.25,5);light.position.set(0,2.8,z);scene.add(light);const disc=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,.06,20),mat("#f5e9d2",.35));disc.position.set(0,3.25,z);scene.add(disc);}
  objects.push({name:"المطبخ",mesh:scene.children.find(o=>o.name==="kitchen island"),actions:[{label:"حضّر الطعام",kind:"cook"},{label:"تناول وجبة",kind:"eat"}]},{name:"الثلاجة",mesh:scene.children.find(o=>o.name==="fridge"),actions:[{label:"افتح الثلاجة",kind:"open"},{label:"خذ شيئاً للأكل",kind:"eat"}]},{name:"السرير",mesh:scene.children.find(o=>o.name==="bed frame"),actions:[{label:"نم واسترح",kind:"sleep"},{label:"اجلس على السرير",kind:"sit"}]},{name:"خزانة الملابس",mesh:scene.children.find(o=>o.name==="wardrobe"),actions:[{label:"غيّر ملابسك",kind:"change"}]},{name:"الحمّام",mesh:scene.children.find(o=>o.name==="bath vanity"),actions:[{label:"اغسل يديك",kind:"wash"}]},{name:"المرحاض",mesh:null,actions:[{label:"استخدم المرحاض",kind:"toilet"}]},{name:"حوض الاستحمام",mesh:null,actions:[{label:"استحم",kind:"shower"}]});
- // Keep fallback furniture visible until each replacement asset is fully loaded and mapped.
- // Add the model and remove its matching fallback in the same task to avoid a rendered overlap.
- // Replace primitive room blockouts with complete realistic CC0 GLB assets.
+ // Load the final furniture set before the game is revealed. Primitive blockouts are never shown to the player.
+ // Replace primitive room blockouts with complete realistic GLB assets.
  const replaceWithGLB=async(url,name,x,z,targetWidth,removeNames,rotationY=0)=>{
   try{
    if(!renderer)await new Promise(resolve=>requestAnimationFrame(resolve));
@@ -210,10 +209,10 @@ function makeHouseRooms(){
     const item=objects.find(o=>o.name===name);
     if(item){item.mesh=model;mapped=[true];}
    }
-   // If the asset cannot be mapped, discard it and keep the known-good fallback furniture.
+   // A required asset that cannot be mapped is a failed load: never reveal old placeholder furniture instead.
    if(!mapped.some(Boolean)){
     scene.remove(model);
-    throw new Error("No furniture meshes could be mapped from "+name+"; keeping fallback furniture.");
+    throw new Error("Required furniture asset could not be mapped: "+name);
    }
    // Remove primitive stand-ins only when the imported room exposes a matching object.
    if(mapped.some(Boolean)){
@@ -223,16 +222,18 @@ function makeHouseRooms(){
    }
    document.dispatchEvent(new CustomEvent("mi-sim-assets",{detail:{furniture:[name],mapped:mapped.filter(Boolean).length}}));
   }catch(err){
-   // Preserve working primitive furniture when a remote GLB fails to load or map.
-   console.warn("MI real asset failed; keeping fallback furniture:",name,err);
+   console.error("MI final furniture set failed to load:",name,err);
+   throw err;
   }
  };
- replaceWithGLB("https://tevy.dev/models/apartment-room/v2/lod0.glb","غرفة المعيشة الواقعية",0,0,8.0,[]);
- replaceWithGLB("https://tevy.dev/models/double-bed/v1/lod0.glb","غرفة النوم",0,11.8,2.1,[]);
- replaceWithGLB("https://tevy.dev/models/break-room/v2/lod0.glb","المطبخ الواقعي",3.6,7.25,3.0,[]);
- replaceWithGLB("https://tevy.dev/models/bathroom-vanity/v1/lod0.glb","مغسلة الحمّام",1.55,15.1,.81,[]);
- replaceWithGLB("https://tevy.dev/models/toilet/v1/lod0.glb","المرحاض",4.25,16.3,.66,[]);
- replaceWithGLB("https://tevy.dev/models/bathtub/v1/lod0.glb","حوض الاستحمام",-3.7,15.85,1.7,[]);
+ furnitureLoadPromise=Promise.all([
+  replaceWithGLB("https://tevy.dev/models/apartment-room/v2/lod0.glb","غرفة المعيشة الواقعية",0,0,8.0,[]),
+  replaceWithGLB("https://tevy.dev/models/double-bed/v1/lod0.glb","غرفة النوم",0,11.8,2.1,[]),
+  replaceWithGLB("https://tevy.dev/models/break-room/v2/lod0.glb","المطبخ الواقعي",3.6,7.25,3.0,[]),
+  replaceWithGLB("https://tevy.dev/models/bathroom-vanity/v1/lod0.glb","مغسلة الحمّام",1.55,15.1,.81,[]),
+  replaceWithGLB("https://tevy.dev/models/toilet/v1/lod0.glb","المرحاض",4.25,16.3,.66,[]),
+  replaceWithGLB("https://tevy.dev/models/bathtub/v1/lod0.glb","حوض الاستحمام",-3.7,15.85,1.7,[])
+ ]);
  obstacles.push({x:-4.55,z:10.15,r:.58},{x:-.65,z:10.15,r:.58},{x:2.6,z:9.0,r:.55});
 }
 function makeAvatar(){
@@ -566,16 +567,27 @@ function onTap(ev){
  if(ray.ray.intersectPlane(ground,point))walkTo(point);
 }
 export function initMISim(element){
- if(ready)return true;if(!element)return false;host=element;
- try{scene=new THREE.Scene();makeRoom();makeHouseRooms();const w=Math.max(320,host.clientWidth),h=Math.max(280,host.clientHeight);camera=new THREE.PerspectiveCamera(42,w/h,.1,100);updateCamera();renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:"high-performance",preserveDrawingBuffer:new URLSearchParams(location.search).has("visual-check")});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.7));renderer.setSize(w,h);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;host.innerHTML="";host.appendChild(renderer.domElement);renderer.domElement.style.cssText="width:100%;height:100%;display:block;touch-action:none";
+ if(ready||initializing)return true;if(!element)return false;host=element;initializing=true;
+ try{scene=new THREE.Scene();makeRoom();makeHouseRooms();const w=Math.max(320,host.clientWidth),h=Math.max(280,host.clientHeight);camera=new THREE.PerspectiveCamera(42,w/h,.1,100);updateCamera();renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:"high-performance",preserveDrawingBuffer:new URLSearchParams(location.search).has("visual-check")});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.7));renderer.setSize(w,h);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;host.innerHTML="";host.appendChild(renderer.domElement);renderer.domElement.style.cssText="width:100%;height:100%;display:block;touch-action:none;opacity:0;visibility:hidden";
  renderer.domElement.addEventListener("pointerdown",onTap);
  let dragging=false,lastX=0;renderer.domElement.addEventListener("pointerdown",e=>{if(e.pointerType==="mouse"&&e.button===2){dragging=true;lastX=e.clientX;}});renderer.domElement.addEventListener("pointermove",e=>{if(dragging){yaw+=(e.clientX-lastX)*.008;lastX=e.clientX;updateCamera();}});renderer.domElement.addEventListener("pointerup",()=>dragging=false);renderer.domElement.addEventListener("contextmenu",e=>e.preventDefault());
  renderer.domElement.addEventListener("wheel",e=>{zoom=THREE.MathUtils.clamp(zoom+e.deltaY*.008,7,15);updateCamera();},{passive:true});
  let pinch=0;renderer.domElement.addEventListener("touchstart",e=>{if(e.touches.length===2)pinch=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);},{passive:true});renderer.domElement.addEventListener("touchmove",e=>{if(e.touches.length===2){const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);zoom=THREE.MathUtils.clamp(zoom+(pinch-d)*.025,7,15);pinch=d;updateCamera();}},{passive:true});
  observer=new ResizeObserver(()=>{const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);});observer.observe(host);
  upgradeLifeCharacters();
- const render=()=>{raf=requestAnimationFrame(render);const dt=Math.min(clock.getDelta(),.05);for(const mixer of mixers)mixer.update(dt);if(moving&&target){const actor=activeAvatar||sim;const d=target.clone().sub(actor.position);d.y=0;if(d.length()<.16){moving=false;target=null;playLifeClip(actor,"Idle",.22);if(pendingAction){const action=pendingAction;pendingAction=null;if(action==="sit"&&actor.userData.miSeatAnchor){actor.position.copy(actor.userData.miSeatAnchor);actor.rotation.y=-Math.PI/2;actor.userData.miSeatAnchor=null;}if(action==="sleep"&&actor.userData.miBedAnchor){const anchor=actor.userData.miBedAnchor;actor.position.set(anchor.x,anchor.y??0,anchor.z);actor.rotation.y=anchor.rotationY??0;actor.userData.miBedAnchor=null;}interact(action);}}else{d.normalize();const speed=2.35;const next=actor.position.clone().addScaledVector(d,dt*speed);const radius=.34;const clear=(p)=>obstacles.every(o=>Math.hypot(p.x-o.x,p.z-o.z)>=o.r+radius)&&rectObstacles.every(o=>p.x<o.minX-radius||p.x>o.maxX+radius||p.z<o.minZ-radius||p.z>o.maxZ+radius);let resolved=next;if(!clear(next)){const slideX=actor.position.clone();slideX.x=next.x;const slideZ=actor.position.clone();slideZ.z=next.z;if(clear(slideX))resolved=slideX;else if(clear(slideZ))resolved=slideZ;else{moving=false;target=null;pendingAction=null;playLifeClip(actor,"Idle",.22);resolved=null;}}if(resolved){actor.position.copy(resolved);actor.rotation.y=Math.atan2(d.x,d.z);}}}updateCamera();renderer.render(scene,camera);};render();ready=true;return true;
- }catch(e){console.error("MI sim init",e);return false;}
+ const render=()=>{raf=requestAnimationFrame(render);const dt=Math.min(clock.getDelta(),.05);for(const mixer of mixers)mixer.update(dt);if(moving&&target){const actor=activeAvatar||sim;const d=target.clone().sub(actor.position);d.y=0;if(d.length()<.16){moving=false;target=null;playLifeClip(actor,"Idle",.22);if(pendingAction){const action=pendingAction;pendingAction=null;if(action==="sit"&&actor.userData.miSeatAnchor){actor.position.copy(actor.userData.miSeatAnchor);actor.rotation.y=-Math.PI/2;actor.userData.miSeatAnchor=null;}if(action==="sleep"&&actor.userData.miBedAnchor){const anchor=actor.userData.miBedAnchor;actor.position.set(anchor.x,anchor.y??0,anchor.z);actor.rotation.y=anchor.rotationY??0;actor.userData.miBedAnchor=null;}interact(action);}}else{d.normalize();const speed=2.35;const next=actor.position.clone().addScaledVector(d,dt*speed);const radius=.34;const clear=(p)=>obstacles.every(o=>Math.hypot(p.x-o.x,p.z-o.z)>=o.r+radius)&&rectObstacles.every(o=>p.x<o.minX-radius||p.x>o.maxX+radius||p.z<o.minZ-radius||p.z>o.maxZ+radius);let resolved=next;if(!clear(next)){const slideX=actor.position.clone();slideX.x=next.x;const slideZ=actor.position.clone();slideZ.z=next.z;if(clear(slideX))resolved=slideX;else if(clear(slideZ))resolved=slideZ;else{moving=false;target=null;pendingAction=null;playLifeClip(actor,"Idle",.22);resolved=null;}}if(resolved){actor.position.copy(resolved);actor.rotation.y=Math.atan2(d.x,d.z);}}}updateCamera();renderer.render(scene,camera);};
+ furnitureLoadPromise.then(()=>{
+  if(!renderer||!host)return;
+  renderer.domElement.style.opacity="1";renderer.domElement.style.visibility="visible";
+  initializing=false;ready=true;render();
+  document.dispatchEvent(new CustomEvent("mi-sim-assets-ready"));
+ }).catch(error=>{
+  initializing=false;ready=false;
+  if(host)host.innerHTML='<div role="alert" style="display:grid;place-items:center;width:100%;height:100%;padding:24px;box-sizing:border-box;background:#17201e;color:#f4eee3;text-align:center;font:16px system-ui">تعذّر تحميل الأثاث النهائي. لم نعرض الأثاث القديم أو نسخة مختلطة. أعد تحميل اللعبة للمحاولة مجدداً.</div>';
+  console.error("MI final furniture set unavailable; game remains hidden:",error);
+ });
+ return true;
+ }catch(e){initializing=false;console.error("MI sim init",e);return false;}
 }
 export function moveMISim(dx,dz){const actor=activeAvatar||sim;if(!actor)return;walkTo(actor.position.clone().add(new THREE.Vector3(dx,0,dz).multiplyScalar(1.8)));}
 export function doMISimAction(kind){if(kind==="sit"||kind==="sleep"){selectedObject=objects.find(o=>o.name===(kind==="sit"?"الأريكة":"السرير"))||null;if(kind==="sleep")window.__miSleepDiagnostic={stage:"dispatch",kind,objectFound:!!selectedObject,objectName:selectedObject?.name||null,meshFound:!!selectedObject?.mesh,actorFound:!!(activeAvatar||sim),objectNames:objects.map(o=>({name:o.name,mesh:!!o.mesh}))};if(selectedObject){interactMISimObject(kind);return;}}interact(kind);}
