@@ -27,7 +27,7 @@ export function buildMIHome(scene){
  // Individual narrow inlays make the wood floor read as planks without excessive geometry.
  for(let z=-4.65;z<4.5;z+=.72)mesh(scene,"oak floor seam",11.8,.008,.012,M.oakDark,0,.004,z);
  // Exterior shell: front opening is the entry; room partitions retain wide walk-throughs.
- mesh(scene,"north exterior wall",12,.2,.22,M.warmWall,0,1.65,-5);
+ mesh(scene,"north exterior wall",12,3.3,.22,M.warmWall,0,1.65,-5);
  mesh(scene,"west exterior wall",.22,3.3,22,M.wall,-6,1.65,6);
  mesh(scene,"east exterior wall",.22,3.3,22,M.wall,6,1.65,6);
  mesh(scene,"south wall left",4.1,3.3,.22,M.wall,-3.95,1.65,17.25);
@@ -93,7 +93,7 @@ export function buildMIHome(scene){
  mesh(kitchen,"induction hob",1.05,.035,.62,M.dark,-2.7,1.0,5.55);
  for(const x of [-3.02,-2.38])for(const z of [5.38,5.72])cylinder(kitchen,"hob ring",.13,.13,.018,M.dark,x,1.03,z);
  mesh(kitchen,"kitchen fridge",.92,2.12,.88,M.cream,1.25,1.06,5.8);
- const fridgeHit=mesh(scene,"MI fridge interaction hitbox",.92,2.12,.88,new THREE.MeshBasicMaterial({visible:false}),1.25,1.06,5.8);
+ const fridgeHit=mesh(scene,"MI fridge interaction hitbox",.92,2.12,.88,new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,colorWrite:false}),1.25,1.06,5.8);
  mesh(kitchen,"fridge door seam",.012,2.0,.02,M.metal,1.25,1.06,5.34);
  mesh(kitchen,"fridge handle",.04,.68,.06,M.metal,.88,1.18,5.3);
  mesh(kitchen,"kitchen island",2.5,.92,1.15,M.oakDark,2.65,.46,7.25);
