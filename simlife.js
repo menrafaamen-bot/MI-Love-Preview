@@ -604,8 +604,10 @@ export function interactMISimObject(kind){
   target=null;moving=false;pendingAction=null;
   actor.userData.miSitToken=(actor.userData.miSitToken||0)+1;
   actor.rotation.set(0,0,0);
-  actor.position.x=seatCenter.x;
-  actor.position.z=seatZ;
+  actor.position.set(seatCenter.x,0,seatZ);
+  // Apply the actual seated bone pose BEFORE measuring the pelvis. Measuring
+  // while standing caused the root height to be calculated from the wrong rig.
+  interact("sit");
   actor.updateMatrixWorld(true);
   let pelvis=null;
   actor.traverse(o=>{if(o.isBone&&!pelvis&&/(hips|pelvis)/i.test(o.name))pelvis=o;});
@@ -620,9 +622,9 @@ export function interactMISimObject(kind){
   const cushionClearance=.06;
   actor.position.y=seatBounds.max.y+cushionClearance-pelvisLocalY;
   actor.updateMatrixWorld(true);
-  actor.userData.miSeatAnchor.pelvisLocalY=pelvisLocalY;
-  actor.userData.miSeatAnchor.rootY=actor.position.y;
-  interact("sit"); }else{
+  actor.userData.miSeatAnchor={x:seatCenter.x,z:seatZ,top:seatBounds.max.y,pelvisLocalY,rootY:actor.position.y,seatName:seat.name||null,seatSize:seatSize.toArray()};
+  const pelvisAfter=pelvis?pelvis.getWorldPosition(new THREE.Vector3()).toArray():null;
+  window.__miSitDiagnostic={...(window.__miSitDiagnostic||{}),stage:"positioned-after-pose",seatName:seat.name||null,seatTop:seatBounds.max.y,seatCenter:seatCenter.toArray(),seatSize:seatSize.toArray(),pelvisLocalY,pelvisWorld:pelvisAfter,rootPosition:actor.position.toArray(),avatarBounds:(()=>{const b=new THREE.Box3().setFromObject(actor);return {min:b.min.toArray(),max:b.max.toArray()};})()}; }else{
   actor.userData.miSeatAnchor=null;
   if(kind==="sleep"){
    // Place the avatar on the mattress directly; the old walking anchor could be blocked by room collisions.
