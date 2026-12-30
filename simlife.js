@@ -103,7 +103,7 @@ function makeRoom(){
  box(scene,"dining table",1.8,.12,1.25,mat("#89674b"),3.8,.8,3.25);
  for(const x of [3.1,4.5])for(const z of [2.8,3.7]){box(scene,"chair seat",.62,.16,.62,mat("#8b6c52"),x,.48,z);box(scene,"chair back",.62,.75,.12,mat("#9a795d"),x,.88,z+.25);}
  // interactive objects register
- objects=[{name:"الأريكة",mesh:sofa,actions:[{label:"اجلس واسترخِ",kind:"sit"},{label:"شاهد التلفاز",kind:"tv"},{label:"تحدث مع إيمان",kind:"social"}]},{name:"التلفاز",mesh:scene.children.find(o=>o.name==="television"),actions:[{label:"شاهد التلفاز",kind:"tv"}]},{name:"طاولة القهوة",mesh:table,actions:[{label:"اشرب القهوة",kind:"coffee"},{label:"رتّب الطاولة",kind:"read"}]},{name:"مكتبة الكتب",mesh:scene.children.find(o=>o.name==="bookcase"),actions:[{label:"اقرأ كتاباً",kind:"read"}]},{name:"نبات الزينة",mesh:pot,actions:[{label:"اسقِ النبتة",kind:"water"}]},{name:"طاولة الطعام",mesh:scene.children.find(o=>o.name==="dining table"),actions:[{label:"تناول الطعام",kind:"eat"},{label:"اجلس للطعام",kind:"sit"}]}];
+ objects=[{name:"التلفاز",mesh:scene.children.find(o=>o.name==="television"),actions:[{label:"شاهد التلفاز",kind:"tv"}]},{name:"طاولة القهوة",mesh:table,actions:[{label:"اشرب القهوة",kind:"coffee"},{label:"رتّب الطاولة",kind:"read"}]},{name:"مكتبة الكتب",mesh:scene.children.find(o=>o.name==="bookcase"),actions:[{label:"اقرأ كتاباً",kind:"read"}]},{name:"نبات الزينة",mesh:pot,actions:[{label:"اسقِ النبتة",kind:"water"}]},{name:"طاولة الطعام",mesh:scene.children.find(o=>o.name==="dining table"),actions:[{label:"تناول الطعام",kind:"eat"},{label:"اجلس للطعام",kind:"sit"}]}];
  obstacles=[];
  
  makeAvatar();
@@ -194,7 +194,7 @@ function makeHouseRooms(){
    };
    let mapped=[];
    if(name==="غرفة المعيشة الواقعية"){
-    mapped=[assign("الأريكة",/sofa|couch|sectional/),assign("طاولة القهوة",/coffee.?table/),assign("مكتبة الكتب",/book.?case|bookshelf|shelf/)];
+    mapped=[assign("طاولة القهوة",/coffee.?table/),assign("مكتبة الكتب",/book.?case|bookshelf|shelf/)];
    }else if(name==="غرفة النوم"){
     mapped=[assign("السرير",/bed|mattress/)];
    }else if(name==="المطبخ الواقعي"){
@@ -609,7 +609,7 @@ export function initMISim(element){
  }catch(e){initializing=false;console.error("MI sim init",e);return false;}
 }
 export function moveMISim(dx,dz){const actor=activeAvatar||sim;if(!actor)return;walkTo(actor.position.clone().add(new THREE.Vector3(dx,0,dz).multiplyScalar(1.8)));}
-export function doMISimAction(kind){if(kind==="sit"||kind==="sleep"){selectedObject=objects.find(o=>o.name===(kind==="sit"?"الأريكة":"السرير"))||null;if(kind==="sleep")window.__miSleepDiagnostic={stage:"dispatch",kind,objectFound:!!selectedObject,objectName:selectedObject?.name||null,meshFound:!!selectedObject?.mesh,actorFound:!!(activeAvatar||sim),objectNames:objects.map(o=>({name:o.name,mesh:!!o.mesh}))};if(selectedObject){interactMISimObject(kind);return;}}interact(kind);}
+export function doMISimAction(kind){if(kind==="sleep"){selectedObject=objects.find(o=>o.name==="السرير")||null;if(kind==="sleep")window.__miSleepDiagnostic={stage:"dispatch",kind,objectFound:!!selectedObject,objectName:selectedObject?.name||null,meshFound:!!selectedObject?.mesh,actorFound:!!(activeAvatar||sim),objectNames:objects.map(o=>({name:o.name,mesh:!!o.mesh}))};if(selectedObject){interactMISimObject(kind);return;}}interact(kind);}
 export async function interactMISimObject(kind){
  const found=selectedObject,actor=activeAvatar||sim;
  if(!found||!found.mesh||!actor){if(kind==="sleep")window.__miSleepDiagnostic={stage:"early-return",objectFound:!!found,objectName:found?.name||null,meshFound:!!found?.mesh,actorFound:!!actor,objectNames:objects.map(o=>({name:o.name,mesh:!!o.mesh}))};return;}
