@@ -245,15 +245,18 @@ function onTap(ev){
  ray.setFromCamera(pointer,camera);
  const actor=activeAvatar||sim;
  const avatarHits=ray.intersectObjects([sim,partner].filter(Boolean),true);
- if(avatarHits.length){
-  let node=avatarHits[0].object;
+ const hitList=ray.intersectObjects(objects.map(o=>o.mesh).filter(Boolean),true);
+ const objectHit=hitList[0]||null;
+ const avatarHit=avatarHits[0]||null;
+ // Select the nearest visible target; a character behind furniture must not swallow the furniture tap.
+ if(avatarHit&&(!objectHit||avatarHit.distance<objectHit.distance)){
+  let node=avatarHit.object;
   while(node&&node!==scene){if(node===sim||node===partner){activeAvatar=node;selected=node===partner?"eman":"mano";document.dispatchEvent(new CustomEvent("mi-sim-select",{detail:{id:selected}}));return;}node=node.parent;}
  }
- const hitList=ray.intersectObjects(objects.map(o=>o.mesh).filter(Boolean),true);
- if(hitList.length){
-  const hit=hitList[0];let node=hit.object,found=null;
+ if(objectHit){
+  let node=objectHit.object,found=null;
   while(node&&node!==scene&&!found){found=objects.find(o=>o.mesh===node);node=node.parent;}
-  if(!found)found=objects.find(o=>o.mesh&&new THREE.Box3().setFromObject(o.mesh).containsPoint(hit.point));
+  if(!found)found=objects.find(o=>o.mesh&&new THREE.Box3().setFromObject(o.mesh).containsPoint(objectHit.point));
   if(found&&actor){
    selectedObject=found;
    document.dispatchEvent(new CustomEvent("mi-sim-object",{detail:found}));
