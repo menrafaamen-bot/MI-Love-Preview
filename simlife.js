@@ -219,11 +219,11 @@ function makeHouseRooms(){
  };
  replaceWithGLB("https://tevy.dev/models/apartment-room/v2/lod0.glb","غرفة المعيشة الواقعية",0,0,8.0,[]);
  replaceWithGLB("https://tevy.dev/models/double-bed/v1/lod0.glb","غرفة النوم",0,11.8,2.1,[]);
- replaceWithGLB("https://tevy.dev/models/break-room/v2/lod0.glb","المطبخ الواقعي",0,7.25,4.0,[]);
+ replaceWithGLB("https://tevy.dev/models/break-room/v2/lod0.glb","المطبخ الواقعي",3.6,7.25,3.0,[]);
  replaceWithGLB("https://tevy.dev/models/bathroom-vanity/v1/lod0.glb","مغسلة الحمّام",1.55,15.1,.81,[]);
  replaceWithGLB("https://tevy.dev/models/toilet/v1/lod0.glb","المرحاض",4.25,16.3,.66,[]);
  replaceWithGLB("https://tevy.dev/models/bathtub/v1/lod0.glb","حوض الاستحمام",-3.7,15.85,1.7,[]);
- obstacles.push({x:-3.35,z:6.05,r:1.25},{x:1.25,z:6.15,r:.82},{x:2.65,z:8.1,r:1.45},{x:-3.7,z:15.85,r:1.2},{x:1.55,z:15.1,r:1.05},{x:4.25,z:16.3,r:.78},{x:-4.55,z:10.15,r:.58},{x:-.65,z:10.15,r:.58},{x:2.6,z:9.0,r:.55});
+ obstacles.push({x:-3.7,z:15.85,r:1.2},{x:1.55,z:15.1,r:1.05},{x:4.25,z:16.3,r:.78},{x:-4.55,z:10.15,r:.58},{x:-.65,z:10.15,r:.58},{x:2.6,z:9.0,r:.55});
 }
 function makeAvatar(){
  const root=new THREE.Group();root.name="Mano-loading";scene.add(root);
