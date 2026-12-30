@@ -332,7 +332,7 @@ function applyProceduralSit(actor){
  if(mixer)mixer.stopAllAction();
  actor.userData.miCurrentAction=null;
  const pose={};
- const wanted={hips:[0,0,0],leftupleg:[-1.18,0,0],rightupleg:[-1.18,0,0],leftleg:[1.48,0,0],rightleg:[1.48,0,0],leftfoot:[-.25,0,0],rightfoot:[-.25,0,0],spine:[-.08,0,0],spine1:[-.04,0,0],leftarm:[0,0,1.22],rightarm:[0,0,-1.22],leftforearm:[0,0,-.38],rightforearm:[0,0,.38]};
+ const wanted={hips:[0,0,0],leftupleg:[-1.18,0,0],rightupleg:[-1.18,0,0],leftleg:[1.48,0,0],rightleg:[1.48,0,0],leftfoot:[-.25,0,0],rightfoot:[-.25,0,0],spine:[-.08,0,0],spine1:[-.04,0,0],leftarm:[0,0,-1.22],rightarm:[0,0,1.22],leftforearm:[0,0,.38],rightforearm:[0,0,-.38]};
  const aliases={hips:["hips","pelvis"],leftupleg:["leftupleg","leftupperleg","leftthigh","lthigh"],rightupleg:["rightupleg","rightupperleg","rightthigh","rthigh"],leftleg:["leftleg","leftcalf","leftlowerleg","lcalf"],rightleg:["rightleg","rightcalf","rightlowerleg","rcalf"],leftfoot:["leftfoot","lfoot"],rightfoot:["rightfoot","rfoot"],spine:["spine"],spine1:["spine1","chest"],leftarm:["leftarm","leftupperarm","lupperarm"],rightarm:["rightarm","rightupperarm","rupperarm"],leftforearm:["leftforearm","leftlowerarm","lforearm"],rightforearm:["rightforearm","rightlowerarm","rforearm"]};
  actor.traverse(o=>{
   if(!o.isBone)return;
@@ -474,7 +474,7 @@ export function interactMISimObject(kind){
   const seatSize=seatBounds.getSize(new THREE.Vector3());
   const sofaBounds=new THREE.Box3().setFromObject(found.mesh);
   const sofaCenter=sofaBounds.getCenter(new THREE.Vector3());
-  const seatZ=found.seatMesh?seatCenter.z+seatSize.z*.28:sofaCenter.z+sofaBounds.getSize(new THREE.Vector3()).z*.28;
+  const seatZ=found.seatMesh?seatCenter.z+seatSize.z*.78:sofaCenter.z+sofaBounds.getSize(new THREE.Vector3()).z*.28;
   actor.userData.miSeatAnchor={x:seatCenter.x,z:seatZ,top:seatBounds.max.y};
   target=null;moving=false;pendingAction=null;
   actor.userData.miSitToken=(actor.userData.miSitToken||0)+1;
