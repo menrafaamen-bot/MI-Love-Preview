@@ -59,7 +59,7 @@ function makeRoom(){
  for(const x of [-4.55,-.85]){const c=box(scene,"curtain",.42,2.6,.16,mat("#9b8177"),x,2.1,-4.58);c.rotation.z=x< -2?-.04:.04;}
  // sofa with seat cushions
  const sofa= new THREE.Group();sofa.name="sofa";sofa.position.set(0,0,-2.65);scene.add(sofa);
- box(sofa,"sofa base",3.35,.48,1.05,mat("#777d78"),0,.38,0);
+ box(sofa,"sofa base",3.35,.40,.78,mat("#777d78"),0,.34,-.13);
  box(sofa,"sofa back",3.35,1.05,.32,mat("#68736f"),0,.88,-.38);
  for(const x of [-1.48,1.48])box(sofa,"sofa arm",.38,.72,1.05,mat("#596762"),x,.62,0);
  for(const x of [-.95,0,.95]){box(sofa,"seat cushion",.92,.16,.82,mat("#929b91"),x,.69,.08);const p=box(sofa,"throw pillow",.48,.48,.18,mat(x===0?"#c39b77":"#b4a18d"),x,.98,-.2);p.rotation.z=(x-.3)*.12;}
