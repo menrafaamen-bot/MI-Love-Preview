@@ -30,7 +30,7 @@ jobs:
             const page=await browser.newPage({viewport:{width:412,height:915},deviceScaleFactor:1});
             const errors=[];
             page.on('pageerror',e=>errors.push(String(e)));
-            page.on('console',m=>errors.push('['+m.type()+'] '+m.text()));
+            page.on('console',m=>{if(m.type()==='error'||m.type()==='warning')errors.push('['+m.type()+'] '+m.text());});
             await page.goto('https://menrafaamen-bot.github.io/MI-Love-Preview/?visual-check='+Date.now(),{waitUntil:'domcontentloaded',timeout:90000});
             const expected='overlay-outside-canvas-20261230p';
             let latest=false;
@@ -45,7 +45,7 @@ jobs:
             await page.getByRole('button',{name:/معاينة MI بدون حساب/}).click({timeout:30000});
             await page.getByRole('button',{name:/عالمنا/}).click({timeout:30000});
             await page.locator('#mi3d canvas').waitFor({state:'visible',timeout:60000});
-            await page.waitForTimeout(18000);
+            await page.waitForTimeout(12000);
             await page.locator('#mi3d').screenshot({path:'artifacts/mi-before-interaction.png',timeout:60000});
             for (const selector of ['.mi-game-pad button','.mi-game-top button']) {
               const controls=page.locator(selector);
@@ -57,13 +57,14 @@ jobs:
             if(await page.locator('#miActionButtons button').count()!==2)throw new Error('Furniture action choices did not appear inside the game screen.');
             await page.locator('#miActionMenu .mi-close').click();
             await page.evaluate(()=>document.querySelector('#mi3d').scrollIntoView({block:'center'}));
-            await page.evaluate(()=>window.simAction('sit'));
-            await page.waitForTimeout(18000);
+            await page.evaluate(()=>{document.addEventListener('mi-sim-action',e=>window.__miLastAction=e.detail,{once:true});window.simAction('sit');});
+            await page.waitForFunction(()=>window.__miLastAction?.pose==='seated',{timeout:10000});
+            await page.waitForTimeout(2500);
             const requiredActions=['cook','open','sleep','change','wash','toilet','shower','water'];
             const source=await page.request.get('https://menrafaamen-bot.github.io/MI-Love-Preview/simlife.js?v=mi-all-furniture-actions-20261230n');
             const code=await source.text();
             for(const action of requiredActions){if(!code.includes('kind:"'+action+'"')&&!code.includes(action+':'))throw new Error('Missing furniture action implementation: '+action);}
-            await page.waitForTimeout(18000);
+            await page.waitForTimeout(1500);
             require('fs').writeFileSync('artifacts/browser-errors.txt',errors.join('\n')||'No browser console/page errors captured.');
             await page.locator('#mi3d').screenshot({path:'artifacts/mi-sofa-after-sit.png',timeout:60000});
             await browser.close();
