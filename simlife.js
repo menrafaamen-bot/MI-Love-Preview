@@ -533,13 +533,13 @@ function resetProceduralSit(actor){
  actor.userData.miPose=played?(clip==="Idle"?"standing":clip.toLowerCase()):"standing";
  if(["cook","sleep","wash","toilet","shower","open"].includes(kind))console.warn("MI needs a dedicated animation asset for action:",kind);
 }
-function interact(kind){
+async function interact(kind){
  if(!sim)return;
  pendingAction=null;moving=false;target=null;
  const effects={sit:{energy:3,fun:1},tv:{fun:16,energy:2},read:{fun:9,social:1},plant:{hygiene:5},water:{hygiene:2,fun:2},eat:{hunger:22,social:1},cook:{hunger:8,fun:3},open:{fun:1},sleep:{energy:24},change:{hygiene:4,fun:2},wash:{hygiene:14},toilet:{hygiene:3},shower:{hygiene:24,energy:2},coffee:{fun:2},social:{social:14,fun:5}};
  const e=effects[kind]||{};for(const k in e)needs[k]=Math.min(100,needs[k]+e[k]);
  const actor=activeAvatar||sim;
- if(actor){setAvatarPose(actor,kind);actor.userData.miAction=kind;actor.userData.miActionUntil=performance.now()+1800;}
+ if(actor){await setAvatarPose(actor,kind);actor.userData.miAction=kind;actor.userData.miActionUntil=performance.now()+1800;}
  document.dispatchEvent(new CustomEvent("mi-sim-action",{detail:{kind,needs:{...needs},pose:actor?.userData.miPose}}));
 }
 function onTap(ev){
@@ -609,7 +609,7 @@ export function initMISim(element){
 }
 export function moveMISim(dx,dz){const actor=activeAvatar||sim;if(!actor)return;walkTo(actor.position.clone().add(new THREE.Vector3(dx,0,dz).multiplyScalar(1.8)));}
 export function doMISimAction(kind){if(kind==="sit"||kind==="sleep"){selectedObject=objects.find(o=>o.name===(kind==="sit"?"الأريكة":"السرير"))||null;if(kind==="sleep")window.__miSleepDiagnostic={stage:"dispatch",kind,objectFound:!!selectedObject,objectName:selectedObject?.name||null,meshFound:!!selectedObject?.mesh,actorFound:!!(activeAvatar||sim),objectNames:objects.map(o=>({name:o.name,mesh:!!o.mesh}))};if(selectedObject){interactMISimObject(kind);return;}}interact(kind);}
-export function interactMISimObject(kind){
+export async function interactMISimObject(kind){
  const found=selectedObject,actor=activeAvatar||sim;
  if(!found||!found.mesh||!actor){if(kind==="sleep")window.__miSleepDiagnostic={stage:"early-return",objectFound:!!found,objectName:found?.name||null,meshFound:!!found?.mesh,actorFound:!!actor,objectNames:objects.map(o=>({name:o.name,mesh:!!o.mesh}))};return;}
  const bounds=new THREE.Box3().setFromObject(found.mesh),center=bounds.getCenter(new THREE.Vector3()),size=bounds.getSize(new THREE.Vector3());
@@ -634,7 +634,7 @@ export function interactMISimObject(kind){
   actor.position.set(seatCenter.x,0,seatZ);
   // Apply the actual seated bone pose BEFORE measuring the pelvis. Measuring
   // while standing caused the root height to be calculated from the wrong rig.
-  interact("sit");
+  await interact("sit");
   actor.updateMatrixWorld(true);
   let pelvis=null;
   actor.traverse(o=>{if(o.isBone&&!pelvis&&/(hips|pelvis)/i.test(o.name))pelvis=o;});
