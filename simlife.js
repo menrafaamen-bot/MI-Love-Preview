@@ -321,7 +321,7 @@ function applyProceduralSit(actor){
  const aliases={hips:["hips","pelvis"],leftupleg:["leftupleg","leftupperleg","leftthigh","lthigh"],rightupleg:["rightupleg","rightupperleg","rightthigh","rthigh"],leftleg:["leftleg","leftcalf","leftlowerleg","lcalf"],rightleg:["rightleg","rightcalf","rightlowerleg","rcalf"],leftfoot:["leftfoot","lfoot"],rightfoot:["rightfoot","rfoot"],spine:["spine"],spine1:["spine1","chest"]};
  actor.traverse(o=>{
   if(!o.isBone)return;
-  const key=o.name.toLowerCase().replace(/[^a-z0-9]/g,"").replace(/^mixamorig/,"").replace(/^bip01/,"");
+  const key=o.name.toLowerCase().replace(/[^a-z0-9]/g,"").replace(/^mixamorig:?/,"").replace(/^bip01:?/,"");
   const target=Object.keys(aliases).find(k=>aliases[k].includes(key));
   if(!target||pose[target])return;
   const angles=wanted[target];
