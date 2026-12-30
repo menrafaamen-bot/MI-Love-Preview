@@ -79,6 +79,7 @@ jobs:
             if(actionResult?.pose!=='seated')throw new Error('Sit action did not reach seated pose: '+JSON.stringify(actionResult));
             await page.evaluate(()=>window.simAction('sleep'));
             await page.waitForTimeout(9000);
+            require('fs').writeFileSync('artifacts/sleep-diagnostic.json',JSON.stringify(await page.evaluate(()=>window.__miSleepDiagnostic||{missing:true}),null,2));
             await page.evaluate(()=>window.simPauseRender?.());
             const sleepPng=await page.locator('#mi3d canvas').evaluate(c=>c.toDataURL('image/png'));
             require('fs').writeFileSync('artifacts/mi-bed-sleep.png',Buffer.from(sleepPng.split(',')[1],'base64'));
