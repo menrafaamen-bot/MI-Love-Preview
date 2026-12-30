@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { buildMIHome } from "./mi-home.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
@@ -48,196 +49,12 @@ async function loadRealFurniture(url,name,x,z,targetWidth,rotationY=0){
  return root;
 }
 function makeRoom(){
- scene=new THREE.Scene();scene.background=new THREE.Color("#c8d4d0");scene.fog=new THREE.Fog("#c8d4d0",18,34);
- scene.add(new THREE.HemisphereLight(0xf1f5ff,0x77665a,2.0));
- const sun=new THREE.DirectionalLight(0xffe2bd,3.1);sun.position.set(-5,10,6);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-10;sun.shadow.camera.right=10;sun.shadow.camera.top=10;sun.shadow.camera.bottom=-10;scene.add(sun);
- const fill=new THREE.DirectionalLight(0xc5e0ff,1.0);fill.position.set(5,5,-6);scene.add(fill);
- const floor=box(scene,"floor",12,.22,10,mat("#b99d7e"),0,-.12,0);floor.receiveShadow=true;
- const wall=mat("#e8e0d2"),wall2=mat("#d8d1c6");
- box(scene,"back wall",12,4,.22,wall,0,1.9,-5);
- box(scene,"left wall",.22,4,10,wall2,-6,1.9,0);
- box(scene,"right wall",.22,4,10,wall,6,1.9,0);
- // skirting and oak floor planks
- for(let z=-4.65;z<4.8;z+=.72) box(scene,"floor plank",11.7,.012,.012,mat("#92785e"),0,.006,z);
- // rug
- box(scene,"rug",4.8,.045,3.1,mat("#b9a58e"),-.3,.015,.1);
- box(scene,"rug inset",4.35,.012,2.68,mat("#d8c8b2"),-.3,.043,.1);
- // large window with mullions
- box(scene,"window frame",3.4,2.25,.12,mat("#f6f0e4"),-2.7,2.25,-4.82);
- box(scene,"window glass",3.15,2.0,.04,new THREE.MeshPhysicalMaterial({color:"#9ec9d1",roughness:.12,metalness:.1,transparent:true,opacity:.48}),-2.7,2.25,-4.73);
- box(scene,"window mullion",.055,2.0,.05,mat("#f7f2e8"),-2.7,2.25,-4.69);
- box(scene,"window crossbar",3.15,.055,.05,mat("#f7f2e8"),-2.7,2.25,-4.69);
- // curtains
- for(const x of [-4.55,-.85]){const c=box(scene,"curtain",.42,2.6,.16,mat("#9b8177"),x,2.1,-4.58);c.rotation.z=x< -2?-.04:.04;}
- // sofa with seat cushions
- // coffee table and decor
- const table=new THREE.Group();table.name="coffee table";table.position.set(0,0,-.25);scene.add(table);
- // Explicit collision footprint for the locally-built coffee table (not a GLB asset).
- // Include the tabletop and legs so the avatar cannot walk through or under it.
- // Real imported furniture supplies its own collision bounds.
- box(table,"table top",2.05,.14,1.05,mat("#73523d"),0,.62,0);
- for(const x of [-.83,.83])for(const z of [-.37,.37])box(table,"table leg",.09,.58,.09,mat("#594333"),x,.29,z);
- box(table,"book",.48,.055,.34,mat("#d9d0c0"),-.42,.72,.08);
- const vase=new THREE.Mesh(new THREE.CylinderGeometry(.12,.17,.36,18),mat("#d2b79a"));vase.position.set(.48,.86,-.12);table.add(vase);
- // TV console
- box(scene,"tv console",2.5,.55,.52,mat("#80624b"),-3.7,.3,.3);
- box(scene,"television",2.0,1.2,.12,mat("#171d23",.2,.3),-3.7,1.42,.02);
- objects.push({name:"التلفاز",mesh:scene.children.find(o=>o.name==="television"),actions:[{label:"شاهد التلفاز",kind:"tv"}]});
- box(scene,"tv screen",1.86,1.05,.025,mat("#26343b",.18,.2),-3.7,1.43,.095);
- // bookshelf
- box(scene,"bookcase",1.5,2.65,.42,mat("#76583f"),4.95,1.32,-3.75);
- for(const y of [.52,1.15,1.78,2.4])box(scene,"shelf",1.45,.07,.48,mat("#9b7958"),4.95,y,-3.72);
- for(let row=0;row<3;row++)for(let j=0;j<4;j++){const b=box(scene,"book",.19,.42,.28,mat(["#a66d5b","#d1b58b","#71847b","#6d7189"][((row*4+j)%4)]),4.42+j*.34,.78+row*.63,-3.7);b.rotation.z=(j%2?-.04:.04);}
- // plant by window
- const pot=new THREE.Mesh(new THREE.CylinderGeometry(.25,.19,.42,16),mat("#a87558"));pot.position.set(-5,.21,-3.1);scene.add(pot);
- const stemMat=mat("#54765c");for(let i=0;i<7;i++){const leaf=new THREE.Mesh(new THREE.SphereGeometry(.19,12,10),stemMat);leaf.scale.set(.65,1.9,.55);leaf.position.set(-5+Math.sin(i*2.4)*.28,.62+(i%3)*.16,-3.1+Math.cos(i*2.4)*.25);leaf.rotation.z=Math.sin(i)*.6;scene.add(leaf);}
- // floor lamp
- const pole=new THREE.Mesh(new THREE.CylinderGeometry(.035,.045,1.8,12),mat("#6b6258"));pole.position.set(4.5,.9,1.4);scene.add(pole);
- const shade=new THREE.Mesh(new THREE.CylinderGeometry(.25,.4,.42,20,1,true),mat("#e2d2b9"));shade.position.set(4.5,1.95,1.4);scene.add(shade);
- // dining corner
- box(scene,"dining table",1.8,.12,1.25,mat("#89674b"),3.8,.8,3.25);
- for(const x of [3.1,4.5])for(const z of [2.8,3.7]){box(scene,"chair seat",.62,.16,.62,mat("#8b6c52"),x,.48,z);box(scene,"chair back",.62,.75,.12,mat("#9a795d"),x,.88,z+.25);}
- // interactive objects register
- objects=[{name:"التلفاز",mesh:scene.children.find(o=>o.name==="television"),actions:[{label:"شاهد التلفاز",kind:"tv"}]},{name:"طاولة القهوة",mesh:table,actions:[{label:"اشرب القهوة",kind:"coffee"},{label:"رتّب الطاولة",kind:"read"}]},{name:"مكتبة الكتب",mesh:scene.children.find(o=>o.name==="bookcase"),actions:[{label:"اقرأ كتاباً",kind:"read"}]},{name:"نبات الزينة",mesh:pot,actions:[{label:"اسقِ النبتة",kind:"water"}]},{name:"طاولة الطعام",mesh:scene.children.find(o=>o.name==="dining table"),actions:[{label:"تناول الطعام",kind:"eat"},{label:"اجلس للطعام",kind:"sit"}]}];
+ const home=buildMIHome(scene);
+ objects=home.objects;
  obstacles=[];
- 
+ rectObstacles=home.rectObstacles;
+ furnitureLoadPromise=home.furnitureLoadPromise;
  makeAvatar();
-}
-function makeHouseRooms(){
- // A connected home wing: kitchen, bedroom and bathroom, with clear door openings.
- const floorMat=mat("#b99d7e"),wallMat=mat("#e8e0d2"),trim=mat("#f4eee3");
- const roomFloor=(name,z,len,color)=>box(scene,name,11.7,.2,len,mat(color),0,-.12,z);
- roomFloor("kitchen floor",7.25,4.5,"#c9b99e");
- roomFloor("bedroom floor",11.9,4.7,"#a98c75");
- roomFloor("bathroom floor",16.55,4.5,"#aebcba");
- // outer side walls and far wall; low partitions leave generous doorways.
- box(scene,"home right wall",.22,3.5,12.6,wallMat,6,1.65,11.25);
- box(scene,"home left wall",.22,3.5,12.6,wallMat,-6,1.65,11.25);
- box(scene,"home end wall",12,3.5,.22,wallMat,0,1.65,17.55);
- for(const z of [9.55,13.95]){
-  box(scene,"partition left",4.25,3.2,.18,wallMat,-3.82,1.5,z);
-  box(scene,"partition right",4.25,3.2,.18,wallMat,3.82,1.5,z);
-  box(scene,"door lintel",3.5,.24,.2,trim,0,3.0,z);
- }
- // kitchen cabinetry, stone worktop, sink, hob, fridge and island.
- box(scene,"kitchen lower cabinets",4.7,.86,.72,mat("#6d756e"),-3.35,.44,6.05);
- box(scene,"kitchen stone counter",4.85,.12,.82,mat("#d5d0c5",.32),-3.35,.92,6.05);
- box(scene,"kitchen upper cabinets",4.55,1.0,.38,mat("#8d7964"),-3.35,2.25,5.82);
- box(scene,"backsplash",4.7,.62,.045,mat("#e2d9ca"),-3.35,1.55,5.63);
- box(scene,"sink",.95,.08,.55,mat("#aeb9b9",.25,.35),-4.35,1.0,6.05);
- box(scene,"fridge",1.0,2.2,.9,mat("#d8dedb",.25,.25),1.25,1.1,6.15);
- box(scene,"fridge handle",.045,.72,.06,mat("#777f80",.3,.5),.78,1.18,5.68);
- box(scene,"kitchen island",2.6,.95,1.15,mat("#7d6651"),2.65,.48,8.1);
- box(scene,"island top",2.75,.12,1.25,mat("#ddd6c9",.25),2.65,1.0,8.1);
- for(const x of [1.9,3.35]){box(scene,"bar stool seat",.55,.13,.55,mat("#8d6b50"),x,.55,9.0);box(scene,"bar stool stem",.09,.52,.09,mat("#5e5146"),x,.27,9.0);}
- // bedroom: upholstered bed, layered bedding, nightstands and wardrobe.
- box(scene,"bed frame",3.0,.42,3.65,mat("#765a49"),-2.6,.28,11.8);
- box(scene,"mattress",2.85,.32,3.45,mat("#eee8df"),-2.6,.62,11.8);
- box(scene,"duvet",2.82,.2,2.25,mat("#a8b7b0"),-2.6,.84,12.35);
- for(const x of [-3.35,-1.85])box(scene,"bed pillow",.68,.18,.62,mat("#f5f0e7"),x,.87,10.55);
- box(scene,"headboard",3.1,1.25,.18,mat("#8b6c58"),-2.6,.9,9.95);
- for(const x of [-4.55,-.65]){box(scene,"bedside table",.78,.7,.72,mat("#80634d"),x,.35,10.15);box(scene,"bedside lamp base",.24,.08,.24,mat("#9a8066"),x,.75,10.15);box(scene,"bedside lamp shade",.38,.35,.38,mat("#e7d8bd"),x,.96,10.15);}
- box(scene,"wardrobe",2.6,2.5,.72,mat("#76583f"),3.75,1.25,12.25);
- for(const x of [3.15,4.35])box(scene,"wardrobe door seam",.025,2.25,.02,mat("#c5a987"),x,1.25,11.87);
- // bathroom with tiled floor, shower enclosure, vanity and fixtures.
- for(let x=-5.5;x<5.6;x+=.65)for(let z=14.45;z<17.3;z+=.65)box(scene,"bath tile grout",.012,.008,.62,mat("#d6dfdc"),x,.0,z);
- box(scene,"shower tray",2.2,.16,2.25,mat("#e6e9e6"),-3.7,.12,15.85);
- for(const x of [-4.85,-2.55])box(scene,"shower glass",.045,2.35,2.2,new THREE.MeshPhysicalMaterial({color:"#b9d3d3",transparent:true,opacity:.22,roughness:.08}),x,1.25,15.85);
- box(scene,"shower top rail",2.35,.06,.06,mat("#89999a",.25,.55),-3.7,2.45,15.85);
- box(scene,"bath vanity",2.0,.82,.72,mat("#8a715e"),1.55,.41,15.1);
- box(scene,"bath basin",1.45,.18,.58,mat("#f2f1ec",.2),1.55,.91,15.1);
- const mirror=new THREE.Mesh(new THREE.BoxGeometry(1.55,1.35,.06),new THREE.MeshStandardMaterial({color:"#9fb8bc",metalness:.45,roughness:.15}));mirror.position.set(1.55,1.95,14.72);scene.add(mirror);
- const toilet=new THREE.Mesh(new THREE.CapsuleGeometry(.34,.32,4,12),mat("#f0eee8"));toilet.scale.set(1,.75,1.2);toilet.position.set(4.25,.4,16.3);scene.add(toilet);
- // tasteful ceiling spots and framed wall art.
- for(const z of [6.5,11.3,15.6]){const light=new THREE.PointLight(0xffdfb5,1.25,5);light.position.set(0,2.8,z);scene.add(light);const disc=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,.06,20),mat("#f5e9d2",.35));disc.position.set(0,3.25,z);scene.add(disc);}
- objects.push({name:"المطبخ",mesh:scene.children.find(o=>o.name==="kitchen island"),actions:[{label:"حضّر الطعام",kind:"cook"},{label:"تناول وجبة",kind:"eat"}]},{name:"الثلاجة",mesh:scene.children.find(o=>o.name==="fridge"),actions:[{label:"افتح الثلاجة",kind:"open"},{label:"خذ شيئاً للأكل",kind:"eat"}]},{name:"السرير",mesh:scene.children.find(o=>o.name==="bed frame"),actions:[{label:"نم واسترح",kind:"sleep"},{label:"اجلس على السرير",kind:"sit"}]},{name:"خزانة الملابس",mesh:scene.children.find(o=>o.name==="wardrobe"),actions:[{label:"غيّر ملابسك",kind:"change"}]},{name:"الحمّام",mesh:scene.children.find(o=>o.name==="bath vanity"),actions:[{label:"اغسل يديك",kind:"wash"}]},{name:"المرحاض",mesh:null,actions:[{label:"استخدم المرحاض",kind:"toilet"}]},{name:"حوض الاستحمام",mesh:null,actions:[{label:"استحم",kind:"shower"}]});
- // Load the final furniture set before the game is revealed. Primitive blockouts are never shown to the player.
- // Replace primitive room blockouts with complete realistic GLB assets.
- const replaceWithGLB=async(url,name,x,z,targetWidth,removeNames,rotationY=0)=>{
-  try{
-   if(!renderer)await new Promise(resolve=>requestAnimationFrame(resolve));
-   if(!renderer)throw new Error("Renderer did not initialize before asset loading.");
-   const model=await loadRealFurniture(url,name,x,z,targetWidth,rotationY);
-   const nodes=[];
-   model.traverse(o=>{if(o.isMesh)nodes.push(o);});
-   const pick=(pattern)=>{
-    const matches=nodes.filter(o=>pattern.test((o.name+" "+(o.parent?.name||"")).toLowerCase()));
-    if(!matches.length)return null;
-    matches.sort((a,b)=>{
-     const ba=new THREE.Box3().setFromObject(a),bb=new THREE.Box3().setFromObject(b);
-     const sa=ba.getSize(new THREE.Vector3()),sb=bb.getSize(new THREE.Vector3());
-     return sb.x*sb.y*sb.z-sa.x*sa.y*sa.z;
-    });
-    return matches[0];
-   };
-   const assign=(objectName,pattern)=>{
-    const item=objects.find(o=>o.name===objectName),mesh=pick(pattern);
-    if(item&&mesh){
-     item.mesh=mesh;
-     return true;
-    }
-    return false;
-   };
-   let mapped=[];
-   if(name==="غرفة المعيشة الواقعية"){
-    mapped=[assign("طاولة القهوة",/coffee.?table/),assign("مكتبة الكتب",/book.?case|bookshelf|shelf/)];
-   }else if(name==="غرفة النوم"){
-    mapped=[assign("السرير",/bed|mattress/)];
-   }else if(name==="المطبخ الواقعي"){
-    mapped=[assign("المطبخ",/kitchen|counter|island|cabinet/),assign("الثلاجة",/fridge|refrigerator/)];
-   }else if(name==="مغسلة الحمّام"){
-    mapped=[assign("الحمّام",/vanity|sink|basin/)];
-   }else if(name==="المرحاض"){
-    mapped=[assign("المرحاض",/toilet|wc/)];
-   }else if(name==="حوض الاستحمام"){
-    mapped=[assign("حوض الاستحمام",/bath|tub/)];
-   }else{
-    const item=objects.find(o=>o.name===name);
-    if(item){item.mesh=model;mapped=[true];}
-   }
-   // A required asset that cannot be mapped is a failed load: never reveal old placeholder furniture instead.
-   if(!mapped.some(Boolean)){
-    scene.remove(model);
-    throw new Error("Required furniture asset could not be mapped: "+name);
-   }
-   // Remove only the exact placeholder pieces replaced by a successfully mapped GLB mesh.
-   // Never delete unrelated room props, lighting, walls, windows, or other interactive furniture
-   // just because one mesh in a room happened to match.
-   const replacedFallbacks={
-    "غرفة المعيشة الواقعية":[
-     mapped[1]?["coffee table","table top","table leg","book","vase"]:[],
-     mapped[2]?["bookcase","shelf","book"]:[]
-    ].flat(),
-    "غرفة النوم":mapped[0]?["bed frame","mattress","duvet","bed pillow","headboard"]:[],
-    "المطبخ الواقعي":[
-     mapped[0]?["kitchen lower cabinets","kitchen stone counter","kitchen upper cabinets","backsplash","sink","kitchen island","island top","bar stool seat","bar stool stem"]:[],
-     mapped[1]?["fridge","fridge handle"]:[]
-    ].flat(),
-    "مغسلة الحمّام":mapped[0]?["bath vanity","bath basin"]:[],
-    "المرحاض":mapped[0]?["toilet"]:[],
-    "حوض الاستحمام":mapped[0]?["shower tray","shower glass","shower top rail"]:[]
-   }[name]||[];
-   const importedNodeIds=new Set();model.traverse(o=>importedNodeIds.add(o.id));
-   for(const oldName of replacedFallbacks){
-    const matches=[];
-    scene.traverse(o=>{if(!importedNodeIds.has(o.id)&&o.name===oldName)matches.push(o);});
-    for(const old of matches)old.parent?.remove(old);
-   }
-   document.dispatchEvent(new CustomEvent("mi-sim-assets",{detail:{furniture:[name],mapped:mapped.filter(Boolean).length}}));
-  }catch(err){
-   console.error("MI final furniture set failed to load:",name,err);
-   throw err;
-  }
- };
- furnitureLoadPromise=Promise.all([
-  replaceWithGLB("https://tevy.dev/models/apartment-room/v2/lod0.glb","غرفة المعيشة الواقعية",0,0,8.0,[]),
-  replaceWithGLB("https://tevy.dev/models/double-bed/v1/lod0.glb","غرفة النوم",0,11.8,2.1,[]),
-  replaceWithGLB("https://tevy.dev/models/break-room/v2/lod0.glb","المطبخ الواقعي",3.6,7.25,3.0,[]),
-  replaceWithGLB("https://tevy.dev/models/bathroom-vanity/v1/lod0.glb","مغسلة الحمّام",1.55,15.1,.81,[]),
-  replaceWithGLB("https://tevy.dev/models/toilet/v1/lod0.glb","المرحاض",4.25,16.3,.66,[]),
-  replaceWithGLB("https://tevy.dev/models/bathtub/v1/lod0.glb","حوض الاستحمام",-3.7,15.85,1.7,[])
- ]);
- obstacles.push({x:-4.55,z:10.15,r:.58},{x:-.65,z:10.15,r:.58},{x:2.6,z:9.0,r:.55});
 }
 function makeAvatar(){
  const root=new THREE.Group();root.name="Mano-loading";scene.add(root);
@@ -274,7 +91,7 @@ async function upgradeLifeCharacters(){
 function updateCamera(){const actor=activeAvatar||sim;const focus=new THREE.Vector3(actor?.position.x??0,1.18,(actor?.position.z??0)+.45);const horizontal=Math.cos(cameraPitch)*zoom;const dir=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw));camera.position.set(focus.x+dir.x*horizontal,focus.y+Math.sin(cameraPitch)*zoom,focus.z+dir.z*horizontal);camera.lookAt(focus);camera.updateProjectionMatrix();}
 function walkTo(p){
  const actor=activeAvatar||sim;if(!actor||!p)return;
- const destination=new THREE.Vector3(THREE.MathUtils.clamp(p.x,-4.9,4.9),0,THREE.MathUtils.clamp(p.z,-3.9,16.8));
+ const destination=new THREE.Vector3(THREE.MathUtils.clamp(p.x,-5.55,5.55),0,THREE.MathUtils.clamp(p.z,-4.55,16.75));
  if(actor.userData.miSeated&&!actor.userData.miStandingUp){
   actor.userData.miStandingUp=true;moving=false;target=null;
   resetProceduralSit(actor);
@@ -572,14 +389,14 @@ function onTap(ev){
 }
 export function initMISim(element){
  if(ready||initializing)return true;if(!element)return false;host=element;initializing=true;
- try{scene=new THREE.Scene();makeRoom();makeHouseRooms();const w=Math.max(320,host.clientWidth),h=Math.max(280,host.clientHeight);camera=new THREE.PerspectiveCamera(42,w/h,.1,100);updateCamera();renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:"high-performance",preserveDrawingBuffer:new URLSearchParams(location.search).has("visual-check")});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.7));renderer.setSize(w,h);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;host.innerHTML="";host.appendChild(renderer.domElement);renderer.domElement.style.cssText="width:100%;height:100%;display:block;touch-action:none;opacity:0;visibility:hidden";
+ try{scene=new THREE.Scene();makeRoom();const w=Math.max(320,host.clientWidth),h=Math.max(280,host.clientHeight);camera=new THREE.PerspectiveCamera(42,w/h,.1,100);updateCamera();renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:"high-performance",preserveDrawingBuffer:new URLSearchParams(location.search).has("visual-check")});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.7));renderer.setSize(w,h);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;host.innerHTML="";host.appendChild(renderer.domElement);renderer.domElement.style.cssText="width:100%;height:100%;display:block;touch-action:none;opacity:0;visibility:hidden";
  renderer.domElement.addEventListener("pointerdown",onTap);
  let dragging=false,lastX=0;renderer.domElement.addEventListener("pointerdown",e=>{if(e.pointerType==="mouse"&&e.button===2){dragging=true;lastX=e.clientX;}});renderer.domElement.addEventListener("pointermove",e=>{if(dragging){yaw+=(e.clientX-lastX)*.008;lastX=e.clientX;updateCamera();}});renderer.domElement.addEventListener("pointerup",()=>dragging=false);renderer.domElement.addEventListener("contextmenu",e=>e.preventDefault());
  renderer.domElement.addEventListener("wheel",e=>{zoom=THREE.MathUtils.clamp(zoom+e.deltaY*.008,7,15);updateCamera();},{passive:true});
  let pinch=0;renderer.domElement.addEventListener("touchstart",e=>{if(e.touches.length===2)pinch=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);},{passive:true});renderer.domElement.addEventListener("touchmove",e=>{if(e.touches.length===2){const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);zoom=THREE.MathUtils.clamp(zoom+(pinch-d)*.025,7,15);pinch=d;updateCamera();}},{passive:true});
  observer=new ResizeObserver(()=>{const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);});observer.observe(host);
  upgradeLifeCharacters();
- const render=()=>{raf=requestAnimationFrame(render);const dt=Math.min(clock.getDelta(),.05);for(const mixer of mixers)mixer.update(dt);if(moving&&target){const actor=activeAvatar||sim;const d=target.clone().sub(actor.position);d.y=0;if(d.length()<.16){moving=false;target=null;playLifeClip(actor,"Idle",.22);if(pendingAction){const action=pendingAction;pendingAction=null;if(action==="sit"&&actor.userData.miSeatAnchor){actor.position.copy(actor.userData.miSeatAnchor);actor.rotation.y=-Math.PI/2;actor.userData.miSeatAnchor=null;}if(action==="sleep"&&actor.userData.miBedAnchor){const anchor=actor.userData.miBedAnchor;actor.position.set(anchor.x,anchor.y??0,anchor.z);actor.rotation.y=anchor.rotationY??0;actor.userData.miBedAnchor=null;}interact(action);}}else{d.normalize();const speed=2.35;const next=actor.position.clone().addScaledVector(d,dt*speed);const radius=.34;const clear=(p)=>obstacles.every(o=>Math.hypot(p.x-o.x,p.z-o.z)>=o.r+radius)&&rectObstacles.every(o=>p.x<o.minX-radius||p.x>o.maxX+radius||p.z<o.minZ-radius||p.z>o.maxZ+radius);let resolved=next;if(!clear(next)){const slideX=actor.position.clone();slideX.x=next.x;const slideZ=actor.position.clone();slideZ.z=next.z;if(clear(slideX))resolved=slideX;else if(clear(slideZ))resolved=slideZ;else{moving=false;target=null;pendingAction=null;playLifeClip(actor,"Idle",.22);resolved=null;}}if(resolved){actor.position.copy(resolved);actor.rotation.y=Math.atan2(d.x,d.z);}}}updateCamera();renderer.render(scene,camera);};
+ const render=()=>{raf=requestAnimationFrame(render);const dt=Math.min(clock.getDelta(),.05);for(const mixer of mixers)mixer.update(dt);if(moving&&target){const actor=activeAvatar||sim;const d=target.clone().sub(actor.position);d.y=0;if(d.length()<.16){moving=false;target=null;playLifeClip(actor,"Idle",.22);if(pendingAction){const action=pendingAction;pendingAction=null;if(action==="sit"&&actor.userData.miSeatAnchor){actor.position.copy(actor.userData.miSeatAnchor);actor.rotation.y=actor.userData.miSeatRotation??-Math.PI/2;actor.userData.miSeatAnchor=null;actor.userData.miSeatRotation=undefined;}if(action==="sleep"&&actor.userData.miBedAnchor){const anchor=actor.userData.miBedAnchor;actor.position.set(anchor.x,anchor.y??0,anchor.z);actor.rotation.y=anchor.rotationY??0;actor.userData.miBedAnchor=null;}interact(action);}}else{d.normalize();const speed=2.35;const next=actor.position.clone().addScaledVector(d,dt*speed);const radius=.34;const clear=(p)=>obstacles.every(o=>Math.hypot(p.x-o.x,p.z-o.z)>=o.r+radius)&&rectObstacles.every(o=>p.x<o.minX-radius||p.x>o.maxX+radius||p.z<o.minZ-radius||p.z>o.maxZ+radius);let resolved=next;if(!clear(next)){const slideX=actor.position.clone();slideX.x=next.x;const slideZ=actor.position.clone();slideZ.z=next.z;if(clear(slideX))resolved=slideX;else if(clear(slideZ))resolved=slideZ;else{moving=false;target=null;pendingAction=null;playLifeClip(actor,"Idle",.22);resolved=null;}}if(resolved){actor.position.copy(resolved);actor.rotation.y=Math.atan2(d.x,d.z);}}}updateCamera();renderer.render(scene,camera);};
  furnitureLoadPromise.then(()=>{
   if(!renderer||!host)return;
   renderer.domElement.style.opacity="1";renderer.domElement.style.visibility="visible";
@@ -601,6 +418,14 @@ export async function interactMISimObject(kind){
  const bounds=new THREE.Box3().setFromObject(found.mesh),center=bounds.getCenter(new THREE.Vector3()),size=bounds.getSize(new THREE.Vector3());
  pendingAction=kind;
  actor.userData.miSeatAnchor=null;
+ actor.userData.miSeatRotation=undefined;
+ if(kind==="sit"&&found.seatAnchor){
+  actor.userData.miSeatAnchor=found.seatAnchor.clone();
+  actor.userData.miSeatRotation=found.seatRotation??0;
+  walkTo(found.approachAnchor?.clone()||center.clone().add(new THREE.Vector3(0,0,1.1)));
+  document.dispatchEvent(new CustomEvent("mi-sim-action-start",{detail:{object:found.name,kind}}));
+  return;
+ }
   if(kind==="sleep"){
    // Place the avatar on the mattress directly; the old walking anchor could be blocked by room collisions.
    const bedTop=Math.max(.72,bounds.max.y-.12);
