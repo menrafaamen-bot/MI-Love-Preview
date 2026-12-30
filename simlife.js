@@ -332,7 +332,7 @@ function applyProceduralSit(actor){
  if(mixer)mixer.stopAllAction();
  actor.userData.miCurrentAction=null;
  const pose={};
- const wanted={hips:[0,0,0],leftupleg:[-1.25,0,0],rightupleg:[-1.25,0,0],leftleg:[1.25,0,0],rightleg:[1.25,0,0],leftfoot:[-.18,0,0],rightfoot:[-.18,0,0],spine:[-.06,0,0],spine1:[-.03,0,0],leftarm:[-.55,0,-.16],rightarm:[-.55,0,.16],leftforearm:[-.9,0,-.08],rightforearm:[-.9,0,.08]};
+ const wanted={hips:[0,0,0],leftupleg:[-1.25,0,0],rightupleg:[-1.25,0,0],leftleg:[1.25,0,0],rightleg:[1.25,0,0],leftfoot:[-.18,0,0],rightfoot:[-.18,0,0],spine:[-.06,0,0],spine1:[-.03,0,0],leftarm:[-.12,0,-.72],rightarm:[-.12,0,.72],leftforearm:[-.72,0,-.18],rightforearm:[-.72,0,.18]};
  const aliases={hips:["hips","pelvis"],leftupleg:["leftupleg","leftupperleg","leftthigh","lthigh"],rightupleg:["rightupleg","rightupperleg","rightthigh","rthigh"],leftleg:["leftleg","leftcalf","leftlowerleg","lcalf"],rightleg:["rightleg","rightcalf","rightlowerleg","rcalf"],leftfoot:["leftfoot","lfoot"],rightfoot:["rightfoot","rfoot"],spine:["spine"],spine1:["spine1","chest"],leftarm:["leftarm","leftupperarm","lupperarm"],rightarm:["rightarm","rightupperarm","rupperarm"],leftforearm:["leftforearm","leftlowerarm","lforearm"],rightforearm:["rightforearm","rightlowerarm","rforearm"]};
  actor.traverse(o=>{
   if(!o.isBone)return;
