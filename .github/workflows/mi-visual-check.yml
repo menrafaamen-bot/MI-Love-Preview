@@ -44,7 +44,7 @@ jobs:
             await page.bringToFront();
             await page.getByRole('button',{name:/معاينة MI بدون حساب/}).click({timeout:30000});
             await page.evaluate(()=>{window.__miAssets={characters:0,furniture:[]};document.addEventListener('mi-sim-assets',e=>{if(e.detail.characters)window.__miAssets.characters=e.detail.characters;if(e.detail.furniture)window.__miAssets.furniture.push(e.detail);});});
-            await page.getByRole('button',{name:/عالمنا/}).click({timeout:30000});
+            await page.locator('button[onclick="show(\\'world\\')"]').click({timeout:30000});
             await page.locator('#mi3d canvas').waitFor({state:'visible',timeout:60000});
             await page.waitForTimeout(18000);
             await page.evaluate(()=>document.querySelector('#mi3d').scrollIntoView({block:'center'}));
@@ -83,7 +83,7 @@ jobs:
             const sleepPng=await page.locator('#mi3d canvas').evaluate(c=>c.toDataURL('image/png'));
             require('fs').writeFileSync('artifacts/mi-bed-sleep.png',Buffer.from(sleepPng.split(',')[1],'base64'));
             if(errors.some(e=>e.includes('MI real sleep animation failed')))throw new Error('Sleep animation could not load or retarget: '+errors.filter(e=>e.includes('MI real sleep animation failed')).join('\\n'));
-            if((await page.evaluate(()=>window.__miAssets.furniture.length))<6)throw new Error('Not all room GLBs loaded; see asset-load-results.json and browser-errors.txt.');
+            if((await page.evaluate(()=>window.__miAssets.furniture.length))<6)throw new Error('The isolated MI home did not register all six room zones; see asset-load-results.json.');
             if(errors.some(e=>e.includes('CORS policy')))throw new Error('A 3D asset still fails CORS: '+errors.filter(e=>e.includes('CORS policy')).join('\n'));
             await browser.close();
           })().catch(e=>{console.error(e);process.exit(1)});
