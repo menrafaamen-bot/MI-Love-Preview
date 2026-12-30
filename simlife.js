@@ -213,7 +213,25 @@ function makeHouseRooms(){
     for(const oldName of fallbackNames){const matches=[];scene.traverse(o=>{if(!importedNodeIds.has(o.id)&&o.name===oldName)matches.push(o);});for(const old of matches)old.parent?.remove(old);}
    }
    document.dispatchEvent(new CustomEvent("mi-sim-assets",{detail:{furniture:[name],mapped:mapped.filter(Boolean).length}}));
-  }catch(err){console.warn("MI real asset unavailable:",name,err);}
+  }catch(err){
+   // No primitive/placeholder furniture is kept when its real asset fails.
+   const obsolete={
+    "غرفة المعيشة الواقعية":["floor","floor plank","back wall","left wall","right wall","window frame","window glass","window mullion","window crossbar","curtain","rug","rug inset","sofa","sofa base","sofa back","sofa arm","seat cushion","throw pillow","coffee table","table top","table leg","book","vase","tv console","television","tv screen","bookcase","shelf","floor lamp","dining table","chair seat","chair back"],
+    "غرفة النوم":["bedroom floor","bed frame","mattress","duvet","bed pillow","headboard","bedside table","bedside lamp base","bedside lamp shade","wardrobe","wardrobe door seam"],
+    "المطبخ الواقعي":["kitchen floor","kitchen lower cabinets","kitchen stone counter","kitchen upper cabinets","backsplash","sink","fridge","fridge handle","kitchen island","island top","bar stool seat","bar stool stem"],
+    "مغسلة الحمّام":["bathroom floor","bath tile grout","bath vanity","bath basin","mirror"],
+    "المرحاض":["toilet"],
+    "حوض الاستحمام":["shower tray","shower glass","shower top rail"]
+   }[name]||removeNames||[];
+   const obsoleteSet=new Set(obsolete),removed=new Set(),roots=[];
+   scene.traverse(o=>{if(obsoleteSet.has(o.name)&&o.parent)roots.push(o);});
+   for(const root of roots){
+    root.traverse(o=>removed.add(o));
+    root.parent?.remove(root);
+   }
+   for(const item of objects){if(item.mesh&&removed.has(item.mesh))item.mesh=null;}
+   console.warn("MI real asset unavailable; obsolete placeholders removed:",name,err);
+  }
  };
  replaceWithGLB("https://tevy.dev/models/apartment-room/v2/lod0.glb","غرفة المعيشة الواقعية",0,0,8.0,[]);
  replaceWithGLB("https://tevy.dev/models/double-bed/v1/lod0.glb","غرفة النوم",0,11.8,2.1,[]);
