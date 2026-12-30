@@ -237,7 +237,44 @@ function walkTo(p){
  const x=THREE.MathUtils.clamp(p.x,-4.9,4.9),z=THREE.MathUtils.clamp(p.z,-3.9,16.8);
  target=new THREE.Vector3(x,0,z);waypoints=[];moving=actor.position.distanceTo(target)>.12;
 }
-function interact(kind){if(!sim)return;pendingAction=null;moving=false;target=null;const effects={sit:{energy:3,fun:1},tv:{fun:16,energy:2},read:{fun:9,social:1},plant:{hygiene:5},eat:{hunger:22,social:1},coffee:{fun:2},social:{social:14,fun:5}};const e=effects[kind]||{};for(const k in e)needs[k]=Math.min(100,needs[k]+e[k]);const actor=activeAvatar||sim;if(actor){actor.userData.miAction=kind;actor.userData.miActionUntil=performance.now()+1800;}document.dispatchEvent(new CustomEvent("mi-sim-action",{detail:{kind,needs:{...needs}}}));}
+function setAvatarPose(actor,kind){
+ if(!actor)return;
+ const sit=kind==="sit";
+ if(!actor.userData.miBasePose){
+  actor.userData.miBasePose={scale:actor.scale.clone(),bones:[]};
+  actor.traverse(node=>{if(node.isBone)actor.userData.miBasePose.bones.push({bone:node,rotation:node.rotation.clone()});});
+ }
+ const base=actor.userData.miBasePose;
+ for(const item of base.bones)item.bone.rotation.copy(item.rotation);
+ actor.scale.copy(base.scale);
+ actor.userData.miPose=sit?"sitting":"standing";
+ if(sit){
+  const bones=base.bones;
+  const find=(re)=>bones.find(x=>re.test(x.bone.name));
+  const leftHip=find(/leftupleg|leftthigh|thigh_l/i),rightHip=find(/rightupleg|rightthigh|thigh_r/i);
+  const leftKnee=find(/leftleg$|leftknee|calf_l/i),rightKnee=find(/rightleg$|rightknee|calf_r/i);
+  const hips=find(/^hips$|pelvis/i);
+  if(leftHip&&rightHip&&leftKnee&&rightKnee){
+   leftHip.bone.rotation.x=leftHip.rotation.x-1.15;
+   rightHip.bone.rotation.x=rightHip.rotation.x-1.15;
+   leftKnee.bone.rotation.x=leftKnee.rotation.x+1.35;
+   rightKnee.bone.rotation.x=rightKnee.rotation.x+1.35;
+   if(hips)hips.bone.rotation.x=hips.rotation.x-.08;
+  }else{
+   // Visible fallback for non-rigged models: lower the body silhouette into a seated pose.
+   actor.scale.y=base.scale.y*.72;
+  }
+ }
+}
+function interact(kind){
+ if(!sim)return;
+ pendingAction=null;moving=false;target=null;
+ const effects={sit:{energy:3,fun:1},tv:{fun:16,energy:2},read:{fun:9,social:1},plant:{hygiene:5},eat:{hunger:22,social:1},coffee:{fun:2},social:{social:14,fun:5}};
+ const e=effects[kind]||{};for(const k in e)needs[k]=Math.min(100,needs[k]+e[k]);
+ const actor=activeAvatar||sim;
+ if(actor){setAvatarPose(actor,kind);actor.userData.miAction=kind;actor.userData.miActionUntil=performance.now()+1800;}
+ document.dispatchEvent(new CustomEvent("mi-sim-action",{detail:{kind,needs:{...needs},pose:actor?.userData.miPose}}));
+}
 function onTap(ev){
  const rect=renderer.domElement.getBoundingClientRect();
  pointer.x=((ev.clientX-rect.left)/rect.width)*2-1;
