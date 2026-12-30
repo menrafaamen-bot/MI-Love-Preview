@@ -11,6 +11,8 @@ let needs={hunger:82,energy:76,hygiene:88,fun:72,social:80};
 let last=0, clock=new THREE.Clock(), objects=[], obstacles=[], rectObstacles=[], mixers=[], partner=null, activeAvatar=null, selectedObject=null;
 const ray=new THREE.Raycaster(), pointer=new THREE.Vector2();
 const rocketboxSourceCache=new Map();
+const vinishSourceCache=new Map();
+const vinishAnimationUrl="https://characters.vinish.dev/vd-humanoid/a5-sitting-lying.glb";
 const rocketboxBase="https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Animations/";
 const rocketboxRigNames={"Hips":"Bip01 Pelvis","Spine":"Bip01 Spine","Spine1":"Bip01 Spine1","Spine2":"Bip01 Spine2","Neck":"Bip01 Neck","Head":"Bip01 Head","LeftShoulder":"Bip01 L Clavicle","LeftArm":"Bip01 L UpperArm","LeftForeArm":"Bip01 L Forearm","LeftHand":"Bip01 L Hand","LeftUpLeg":"Bip01 L Thigh","LeftLeg":"Bip01 L Calf","LeftFoot":"Bip01 L Foot","LeftToeBase":"Bip01 L Toe0","RightShoulder":"Bip01 R Clavicle","RightArm":"Bip01 R UpperArm","RightForeArm":"Bip01 R Forearm","RightHand":"Bip01 R Hand","RightUpLeg":"Bip01 R Thigh","RightLeg":"Bip01 R Calf","RightFoot":"Bip01 R Foot","RightToeBase":"Bip01 R Toe0"};
 const mat=(color,roughness=.8,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
@@ -348,6 +350,47 @@ async function getRocketboxClip(actor,move){
  actor.userData.miRocketboxClips[move]=clip;
  return clip;
 }
+async function getVinishSource(){
+ if(!vinishSourceCache.has(vinishAnimationUrl)){
+  const promise=new GLTFLoader().loadAsync(vinishAnimationUrl).catch(err=>{vinishSourceCache.delete(vinishAnimationUrl);throw err;});
+  vinishSourceCache.set(vinishAnimationUrl,promise);
+ }
+ return vinishSourceCache.get(vinishAnimationUrl);
+}
+async function getVinishClip(actor,name){
+ actor.userData.miVinishClips=actor.userData.miVinishClips||{};
+ if(actor.userData.miVinishClips[name])return actor.userData.miVinishClips[name];
+ const source=await getVinishSource();
+ const sourceBones=[];source.scene.traverse(o=>{if(o.isBone)sourceBones.push(o);});
+ let targetMesh=null;actor.traverse(o=>{if(!targetMesh&&o.isSkinnedMesh)targetMesh=o;});
+ if(!targetMesh||!sourceBones.length)throw new Error("MI sleep retarget rigs unavailable");
+ const sourceClip=source.animations.find(a=>a.name.toLowerCase().includes(name.toLowerCase()));
+ if(!sourceClip)throw new Error("MI sleep clip missing: "+name+"; found "+source.animations.map(a=>a.name).join(", "));
+ const names={};
+ for(const targetName of Object.keys(rocketboxRigNames))names["mixamorig:"+targetName]=targetName;
+ const sourceSkeleton=new THREE.Skeleton(sourceBones);
+ const clip=retargetClip(targetMesh,sourceSkeleton,sourceClip,{names,hip:"Hips",fps:30,useFirstFramePosition:false});
+ clip.name="MI_"+name.replace(/\\s+/g,"_");
+ actor.userData.miVinishTargetMesh=targetMesh;
+ actor.userData.miVinishClips[name]=clip;
+ return clip;
+}
+async function playVinishClip(actor,name,{loop=false}={}){
+ const mixer=actor?.userData.miMixer;if(!mixer)return false;
+ const clip=await getVinishClip(actor,name);
+ const action=mixer.clipAction(clip,actor.userData.miVinishTargetMesh||actor),previous=actor.userData.miCurrentAction;
+ action.reset().setEffectiveWeight(1).setLoop(loop?THREE.LoopRepeat:THREE.LoopOnce,loop?Infinity:1);
+ action.clampWhenFinished=!loop;action.play();
+ if(previous&&previous!==action)action.crossFadeFrom(previous,.28,false);
+ actor.userData.miCurrentAction=action;actor.userData.miCurrentClip=clip.name;
+ if(loop)return true;
+ await new Promise((resolve,reject)=>{
+  const timer=setTimeout(()=>{mixer.removeEventListener("finished",done);reject(new Error("MI animation timed out: "+name));},Math.max(12000,(clip.duration+3)*1000));
+  const done=e=>{if(e.action!==action)return;clearTimeout(timer);mixer.removeEventListener("finished",done);resolve(true);};
+  mixer.addEventListener("finished",done);
+ });
+ return true;
+}
 async function playRocketboxClip(actor,move,{loop=false,next=null}={}){
  const mixer=actor?.userData.miMixer;if(!mixer)return false;
  const clip=await getRocketboxClip(actor,move);
@@ -416,6 +459,21 @@ function resetProceduralSit(actor){
   catch(err){if(actor.userData.miSitToken!==token)return;console.warn("MI native chair animation unavailable",err);}
   if(!applyProceduralSit(actor)){actor.userData.miSeated=false;actor.userData.miPose="standing";playLifeClip(actor,"Idle",.2);console.error("MI seated pose unavailable");}
   return;
+ }
+ if(kind==="sleep"){
+  const token=(actor.userData.miSleepToken||0)+1;actor.userData.miSleepToken=token;
+  try{
+   if(actor.userData.miSleeping){
+    await playVinishClip(actor,"Get Up");
+    if(actor.userData.miSleepToken!==token)return;
+    actor.userData.miSleeping=false;actor.userData.miPose="standing";playLifeClip(actor,"Idle",.25);return;
+   }
+   await playVinishClip(actor,"Lie Down");
+   if(actor.userData.miSleepToken!==token)return;
+   await playVinishClip(actor,"Sleeping",{loop:true});
+   if(actor.userData.miSleepToken!==token)return;
+   actor.userData.miSleeping=true;actor.userData.miPose="sleeping";return;
+  }catch(err){actor.userData.miSleeping=false;actor.userData.miPose="standing";console.error("MI real sleep animation failed:",err);return;}
  }
  if(actor.userData.miSeated){actor.userData.miSitToken=(actor.userData.miSitToken||0)+1;actor.userData.miSeated=false;resetProceduralSit(actor);}
  const actions={
@@ -506,7 +564,7 @@ export function initMISim(element){
  let pinch=0;renderer.domElement.addEventListener("touchstart",e=>{if(e.touches.length===2)pinch=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);},{passive:true});renderer.domElement.addEventListener("touchmove",e=>{if(e.touches.length===2){const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);zoom=THREE.MathUtils.clamp(zoom+(pinch-d)*.025,7,15);pinch=d;updateCamera();}},{passive:true});
  observer=new ResizeObserver(()=>{const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);});observer.observe(host);
  upgradeLifeCharacters();
- const render=()=>{raf=requestAnimationFrame(render);const dt=Math.min(clock.getDelta(),.05);for(const mixer of mixers)mixer.update(dt);if(moving&&target){const actor=activeAvatar||sim;const d=target.clone().sub(actor.position);d.y=0;if(d.length()<.16){moving=false;target=null;playLifeClip(actor,"Idle",.22);if(pendingAction){const action=pendingAction;pendingAction=null;if(action==="sit"&&actor.userData.miSeatAnchor){actor.position.copy(actor.userData.miSeatAnchor);actor.rotation.y=-Math.PI/2;actor.userData.miSeatAnchor=null;}interact(action);}}else{d.normalize();const speed=2.35;const next=actor.position.clone().addScaledVector(d,dt*speed);const radius=.34;const clear=(p)=>obstacles.every(o=>Math.hypot(p.x-o.x,p.z-o.z)>=o.r+radius)&&rectObstacles.every(o=>p.x<o.minX-radius||p.x>o.maxX+radius||p.z<o.minZ-radius||p.z>o.maxZ+radius);let resolved=next;if(!clear(next)){const slideX=actor.position.clone();slideX.x=next.x;const slideZ=actor.position.clone();slideZ.z=next.z;if(clear(slideX))resolved=slideX;else if(clear(slideZ))resolved=slideZ;else{moving=false;target=null;pendingAction=null;playLifeClip(actor,"Idle",.22);resolved=null;}}if(resolved){actor.position.copy(resolved);actor.rotation.y=Math.atan2(d.x,d.z);}}}renderer.render(scene,camera);};render();ready=true;return true;
+ const render=()=>{raf=requestAnimationFrame(render);const dt=Math.min(clock.getDelta(),.05);for(const mixer of mixers)mixer.update(dt);if(moving&&target){const actor=activeAvatar||sim;const d=target.clone().sub(actor.position);d.y=0;if(d.length()<.16){moving=false;target=null;playLifeClip(actor,"Idle",.22);if(pendingAction){const action=pendingAction;pendingAction=null;if(action==="sit"&&actor.userData.miSeatAnchor){actor.position.copy(actor.userData.miSeatAnchor);actor.rotation.y=-Math.PI/2;actor.userData.miSeatAnchor=null;}if(action==="sleep"&&actor.userData.miBedAnchor){actor.position.copy(actor.userData.miBedAnchor);actor.rotation.y=0;actor.userData.miBedAnchor=null;}interact(action);}}else{d.normalize();const speed=2.35;const next=actor.position.clone().addScaledVector(d,dt*speed);const radius=.34;const clear=(p)=>obstacles.every(o=>Math.hypot(p.x-o.x,p.z-o.z)>=o.r+radius)&&rectObstacles.every(o=>p.x<o.minX-radius||p.x>o.maxX+radius||p.z<o.minZ-radius||p.z>o.maxZ+radius);let resolved=next;if(!clear(next)){const slideX=actor.position.clone();slideX.x=next.x;const slideZ=actor.position.clone();slideZ.z=next.z;if(clear(slideX))resolved=slideX;else if(clear(slideZ))resolved=slideZ;else{moving=false;target=null;pendingAction=null;playLifeClip(actor,"Idle",.22);resolved=null;}}if(resolved){actor.position.copy(resolved);actor.rotation.y=Math.atan2(d.x,d.z);}}}renderer.render(scene,camera);};render();ready=true;return true;
  }catch(e){console.error("MI sim init",e);return false;}
 }
 export function moveMISim(dx,dz){const actor=activeAvatar||sim;if(!actor)return;walkTo(actor.position.clone().add(new THREE.Vector3(dx,0,dz).multiplyScalar(1.8)));}
@@ -533,6 +591,7 @@ export function interactMISimObject(kind){
   actor.rotation.y=0;
   interact("sit"); }else{
   actor.userData.miSeatAnchor=null;
+  if(kind==="sleep")actor.userData.miBedAnchor={x:center.x,z:center.z};
   const away=actor.position.clone().sub(center);away.y=0;if(away.lengthSq()<.01)away.set(0,0,1);away.normalize();
   walkTo(center.addScaledVector(away,Math.max(size.x,size.z)*.5+.85));
  }
