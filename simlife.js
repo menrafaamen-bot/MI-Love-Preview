@@ -1,9 +1,10 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import { FBXLoader } from "three/addons/loaders/FBXLoader.js";
 import { retargetClip } from "three/addons/utils/SkeletonUtils.js";
 
-let host, scene, camera, renderer, raf, observer, ready=false;
+let host, scene, camera, renderer, raf, observer, ready=false, ktx2Loader=null;
 let sim, selected="mano", target=null, moving=false, waypoints=[], pendingAction=null, yaw=0, zoom=10;
 let needs={hunger:82,energy:76,hygiene:88,fun:72,social:80};
 let last=0, clock=new THREE.Clock(), objects=[], obstacles=[], rectObstacles=[], mixers=[], partner=null, activeAvatar=null, selectedObject=null;
@@ -14,7 +15,14 @@ const rocketboxRigNames={"Hips":"Bip01 Pelvis","Spine":"Bip01 Spine","Spine1":"B
 const mat=(color,roughness=.8,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
 const box=(parent,name,w,h,d,material,x,y,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.name=name;m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;};
 async function loadRealFurniture(url,name,x,z,targetWidth,rotationY=0){
+ if(!renderer)throw new Error("WebGL renderer must be ready before loading KTX2 furniture.");
+ if(!ktx2Loader){
+  ktx2Loader=new KTX2Loader();
+  ktx2Loader.setTranscoderPath("https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/basis/");
+  ktx2Loader.detectSupport(renderer);
+ }
  const loader=new GLTFLoader();
+ loader.setKTX2Loader(ktx2Loader);
  const gltf=await loader.loadAsync(url);
  const root=gltf.scene;root.name=name;root.updateMatrixWorld(true);
  const bounds=new THREE.Box3().setFromObject(root),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
@@ -149,6 +157,8 @@ function makeHouseRooms(){
  // Replace primitive room blockouts with complete realistic CC0 GLB assets.
  const replaceWithGLB=async(url,name,x,z,targetWidth,removeNames,rotationY=0)=>{
   try{
+   if(!renderer)await new Promise(resolve=>requestAnimationFrame(resolve));
+   if(!renderer)throw new Error("Renderer did not initialize before asset loading.");
    const model=await loadRealFurniture(url,name,x,z,targetWidth,rotationY);
    const nodes=[];
    model.traverse(o=>{if(o.isMesh)nodes.push(o);});
@@ -484,6 +494,6 @@ export function interactMISimObject(kind){
  document.dispatchEvent(new CustomEvent("mi-sim-action-start",{detail:{object:found.name,kind}}));
 }
 export function selectMISim(id){selected=id;document.dispatchEvent(new CustomEvent("mi-sim-select",{detail:{id}}));}
-export function disposeMISim(){if(raf)cancelAnimationFrame(raf);observer?.disconnect();renderer?.dispose();ready=false;}
+export function disposeMISim(){if(raf)cancelAnimationFrame(raf);observer?.disconnect();ktx2Loader?.dispose();ktx2Loader=null;renderer?.dispose();ready=false;}
 
 export function rotateMISim(delta){yaw+=delta*.32;updateCamera();}
