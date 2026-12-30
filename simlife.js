@@ -384,11 +384,19 @@ function resetProceduralSit(actor){
    await playRocketboxClip(actor,"sitIdle",{loop:true});
   }catch(e){
    if(actor.userData.miSitToken===token){
-    actor.userData.miSeated=false;
-    actor.userData.miPose="standing";
-    playLifeClip(actor,"Idle",.2);
+    // The procedural fallback was implemented but never called here.
+    // Stop any failed/interrupted animation and apply the seated bone pose.
+    const seated=applyProceduralSit(actor);
+    if(!seated){
+     actor.userData.miSeated=false;
+     actor.userData.miPose="standing";
+     playLifeClip(actor,"Idle",.2);
+     console.error("MI sit fallback could not find the required avatar bones:",e);
+    }else{
+     actor.userData.miPose="seated";
+     console.warn("MI is using its procedural seated pose because the FBX sit clip failed:",e);
+    }
    }
-   console.error("MI chair sit animation failed:",e);
   }
   return;
  }
