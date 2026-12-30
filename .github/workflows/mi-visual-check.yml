@@ -32,10 +32,10 @@ jobs:
             page.on('pageerror',e=>errors.push(String(e)));
             page.on('console',m=>{if(m.type()==='error'||m.type()==='warning')errors.push('['+m.type()+'] '+m.text());});
             await page.goto('https://menrafaamen-bot.github.io/MI-Love-Preview/?visual-check='+Date.now(),{waitUntil:'domcontentloaded',timeout:90000});
-            const expected='mi-visual-capture-20261230w';
+            const expected='mi-render-pause-20261230x';
             let latest=false;
             for(let i=0;i<18;i++){
-              latest=await page.locator('.mi-game-screen[data-mi-layout="'+expected+'"] .mi-game-pad button').count().then(n=>n>0).catch(()=>false) && await page.locator('script[type="module"]').evaluate(el=>el.textContent.includes('mi-visual-capture-20261230w')).catch(()=>false);
+              latest=await page.locator('.mi-game-screen[data-mi-layout="'+expected+'"] .mi-game-pad button').count().then(n=>n>0).catch(()=>false) && await page.locator('script[type="module"]').evaluate(el=>el.textContent.includes('mi-render-pause-20261230x')).catch(()=>false);
               if(latest)break;
               await page.waitForTimeout(5000);
               await page.reload({waitUntil:'domcontentloaded',timeout:90000});
@@ -50,8 +50,7 @@ jobs:
             await page.evaluate(()=>document.querySelector('#mi3d').scrollIntoView({block:'center'}));
             require('fs').writeFileSync('artifacts/browser-errors.txt',errors.join('\n')||'No browser console/page errors captured.');
             require('fs').writeFileSync('artifacts/asset-load-results.json',JSON.stringify(await page.evaluate(()=>window.__miAssets.furniture),null,2));
-            const beforePng=await page.locator('#mi3d canvas').evaluate(c=>c.toDataURL('image/png'));
-            require('fs').writeFileSync('artifacts/mi-before-interaction.png',Buffer.from(beforePng.split(',')[1],'base64'));
+            
             for (const selector of ['.mi-game-pad button','.mi-game-top button']) {
               const controls=page.locator(selector);
               if(await controls.count()===0)throw new Error('Missing in-game control group: '+selector);
@@ -72,6 +71,7 @@ jobs:
             require('fs').writeFileSync('artifacts/browser-errors.txt',errors.join('\n')||'No browser console/page errors captured.');
             require('fs').writeFileSync('artifacts/sit-action-result.json',JSON.stringify(actionResult,null,2));
             require('fs').writeFileSync('artifacts/asset-load-results.json',JSON.stringify(await page.evaluate(()=>window.__miAssets.furniture),null,2));
+            await page.evaluate(()=>window.simPauseRender?.());
             const afterPng=await page.locator('#mi3d canvas').evaluate(c=>c.toDataURL('image/png'));
             require('fs').writeFileSync('artifacts/mi-sofa-after-sit.png',Buffer.from(afterPng.split(',')[1],'base64'));
             if(actionResult?.pose!=='seated')throw new Error('Sit action did not reach seated pose: '+JSON.stringify(actionResult));
