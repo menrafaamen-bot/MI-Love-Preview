@@ -427,6 +427,8 @@ function applyProceduralSit(actor){
   if(target==="hips")o.position.y-=.18;
  });
  actor.userData.miProceduralSitPose=pose;
+ const boneNames=[];actor.traverse(o=>{if(o.isBone)boneNames.push(o.name);});
+ console.info("MI avatar bone diagnostic:",JSON.stringify({matched:Object.keys(pose),bones:boneNames}));
  const required=["hips","leftupleg","rightupleg","leftleg","rightleg"];
  const valid=required.every(key=>!!pose[key]);
  if(!valid){
