@@ -317,10 +317,11 @@ async function playRocketboxClip(actor,move,{loop=false,next=null}={}){
  action.clampWhenFinished=!loop;action.play();
  if(previous&&previous!==action)action.crossFadeFrom(previous,.24,false);
  actor.userData.miCurrentAction=action;actor.userData.miCurrentClip=clip.name;
+ console.info("MI Rocketbox clip started:",move,"duration",clip.duration,"tracks",clip.tracks.length,"actionRoot",actor.userData.miRocketboxTargetMesh?.name,"mixerTime",mixer.time);
  if(loop)return true;
  await new Promise((resolve,reject)=>{
   const timeoutMs=Math.max(12000,(clip.duration+2)*1000);
-  const timer=setTimeout(()=>{mixer.removeEventListener("finished",done);reject(new Error("Animation timed out: "+move+" ("+clip.duration.toFixed(2)+"s)"));},timeoutMs);
+  const timer=setTimeout(()=>{mixer.removeEventListener("finished",done);reject(new Error("Animation timed out: "+move+" (duration="+clip.duration.toFixed(2)+"s, actionTime="+action.time.toFixed(2)+"s, running="+action.isRunning()+", mixerTime="+mixer.time.toFixed(2)+", tracks="+clip.tracks.length+")"));},timeoutMs);
   const done=e=>{if(e.action!==action)return;clearTimeout(timer);mixer.removeEventListener("finished",done);resolve(true);};
   mixer.addEventListener("finished",done);
  });
