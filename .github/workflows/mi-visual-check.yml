@@ -32,10 +32,10 @@ jobs:
             page.on('pageerror',e=>errors.push(String(e)));
             page.on('console',m=>{if(m.type()==='error'||m.type()==='warning')errors.push('['+m.type()+'] '+m.text());});
             await page.goto('https://menrafaamen-bot.github.io/MI-Love-Preview/?visual-check='+Date.now(),{waitUntil:'domcontentloaded',timeout:90000});
-            const expected='mi-seated-cushion-fix-20261230q';
+            const expected='mi-sit-crash-fix-20261230r';
             let latest=false;
             for(let i=0;i<18;i++){
-              latest=await page.locator('.mi-game-screen[data-mi-layout="'+expected+'"] .mi-game-pad button').count().then(n=>n>0).catch(()=>false) && await page.locator('script[type="module"]').evaluate(el=>el.textContent.includes('mi-seated-cushion-fix-20261230q')).catch(()=>false);
+              latest=await page.locator('.mi-game-screen[data-mi-layout="'+expected+'"] .mi-game-pad button').count().then(n=>n>0).catch(()=>false) && await page.locator('script[type="module"]').evaluate(el=>el.textContent.includes('mi-sit-crash-fix-20261230r')).catch(()=>false);
               if(latest)break;
               await page.waitForTimeout(5000);
               await page.reload({waitUntil:'domcontentloaded',timeout:90000});
