@@ -472,7 +472,7 @@ export function initMISim(element){
  }catch(e){console.error("MI sim init",e);return false;}
 }
 export function moveMISim(dx,dz){const actor=activeAvatar||sim;if(!actor)return;walkTo(actor.position.clone().add(new THREE.Vector3(dx,0,dz).multiplyScalar(1.8)));}
-export function doMISimAction(kind){interact(kind);}
+export function doMISimAction(kind){if(kind==="sit"){selectedObject=objects.find(o=>o.name==="الأريكة")||null;if(selectedObject){interactMISimObject("sit");return;}}interact(kind);}
 export function interactMISimObject(kind){
  const found=selectedObject,actor=activeAvatar||sim;
  if(!found||!found.mesh||!actor)return;
