@@ -217,7 +217,7 @@ async function loadLifeCharacter(url,name,x){
  root.position.set(x-center.x*scale,-bounds.min.y*scale,2.2-center.z*scale);
  root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
  scene.add(root);
- if(gltf.animations?.length){const mixer=new THREE.AnimationMixer(root);mixers.push(mixer);const idle=gltf.animations.find(a=>/idle|standing/i.test(a.name))||gltf.animations[0];mixer.clipAction(idle).play();}
+ if(gltf.animations?.length){const mixer=new THREE.AnimationMixer(root);root.userData.miMixer=mixer;root.userData.miClips=gltf.animations;mixers.push(mixer);const idle=gltf.animations.find(a=>/idle|standing/i.test(a.name))||gltf.animations[0];mixer.clipAction(idle).play();}
  return root;
 }
 async function upgradeLifeCharacters(){
@@ -239,31 +239,30 @@ function walkTo(p){
 }
 function setAvatarPose(actor,kind){
  if(!actor)return;
- const sit=kind==="sit";
+ const sit=kind==="sit",mixer=actor.userData.miMixer;
+ if(mixer)mixer.stopAllAction();
  if(!actor.userData.miBasePose){
-  actor.userData.miBasePose={scale:actor.scale.clone(),bones:[]};
-  actor.traverse(node=>{if(node.isBone)actor.userData.miBasePose.bones.push({bone:node,rotation:node.rotation.clone()});});
+  const bones=[];actor.traverse(node=>{if(node.isBone)bones.push(node);});
+  actor.userData.miBasePose={scale:actor.scale.clone(),bones:bones.map(b=>({bone:b,rotation:b.rotation.clone()}))};
  }
  const base=actor.userData.miBasePose;
- for(const item of base.bones)item.bone.rotation.copy(item.rotation);
  actor.scale.copy(base.scale);
+ for(const item of base.bones)item.bone.rotation.copy(item.rotation);
  actor.userData.miPose=sit?"sitting":"standing";
  if(sit){
-  const bones=base.bones;
-  const find=(re)=>bones.find(x=>re.test(x.bone.name));
-  const leftHip=find(/leftupleg|leftthigh|thigh_l/i),rightHip=find(/rightupleg|rightthigh|thigh_r/i);
-  const leftKnee=find(/leftleg$|leftknee|calf_l/i),rightKnee=find(/rightleg$|rightknee|calf_r/i);
-  const hips=find(/^hips$|pelvis/i);
-  if(leftHip&&rightHip&&leftKnee&&rightKnee){
-   leftHip.bone.rotation.x=leftHip.rotation.x-1.15;
-   rightHip.bone.rotation.x=rightHip.rotation.x-1.15;
-   leftKnee.bone.rotation.x=leftKnee.rotation.x+1.35;
-   rightKnee.bone.rotation.x=rightKnee.rotation.x+1.35;
-   if(hips)hips.bone.rotation.x=hips.rotation.x-.08;
-  }else{
-   // Visible fallback for non-rigged models: lower the body silhouette into a seated pose.
-   actor.scale.y=base.scale.y*.72;
-  }
+  const find=re=>base.bones.find(x=>re.test(x.bone.name));
+  const lh=find(/LeftUpLeg/i),rh=find(/RightUpLeg/i),lk=find(/LeftLeg/i),rk=find(/RightLeg/i);
+  const spine=find(/Spine$/i),la=find(/LeftArm/i),ra=find(/RightArm/i);
+  if(lh&&rh&&lk&&rk){
+   lh.bone.rotation.x=lh.rotation.x-1.28;rh.bone.rotation.x=rh.rotation.x-1.28;
+   lk.bone.rotation.x=lk.rotation.x+1.48;rk.bone.rotation.x=rk.rotation.x+1.48;
+   if(spine)spine.bone.rotation.x=spine.rotation.x-.08;
+   if(la)la.bone.rotation.x=la.rotation.x-.12;
+   if(ra)ra.bone.rotation.x=ra.rotation.x-.12;
+  }else{console.warn("MI sitting pose unavailable: Mixamo leg bones not found");actor.userData.miPose="standing";}
+ }else if(mixer){
+  const idle=(actor.userData.miClips||[]).find(a=>/idle|standing/i.test(a.name));
+  if(idle)mixer.clipAction(idle).reset().play();
  }
 }
 function interact(kind){
@@ -335,9 +334,14 @@ export function interactMISimObject(kind){
  const found=selectedObject,actor=activeAvatar||sim;
  if(!found||!found.mesh||!actor)return;
  const bounds=new THREE.Box3().setFromObject(found.mesh),center=bounds.getCenter(new THREE.Vector3()),size=bounds.getSize(new THREE.Vector3());
- const away=actor.position.clone().sub(center);away.y=0;if(away.lengthSq()<.01)away.set(0,0,1);away.normalize();
  pendingAction=kind;
- walkTo(center.addScaledVector(away,Math.max(size.x,size.z)*.5+.85));
+ if(kind==="sit"&&found.name==="الأريكة"){
+  const seatPoint=new THREE.Vector3(center.x,0,bounds.max.z+.38);
+  walkTo(seatPoint);actor.rotation.y=0;
+ }else{
+  const away=actor.position.clone().sub(center);away.y=0;if(away.lengthSq()<.01)away.set(0,0,1);away.normalize();
+  walkTo(center.addScaledVector(away,Math.max(size.x,size.z)*.5+.85));
+ }
  document.dispatchEvent(new CustomEvent("mi-sim-action-start",{detail:{object:found.name,kind}}));
 }
 export function selectMISim(id){selected=id;document.dispatchEvent(new CustomEvent("mi-sim-select",{detail:{id}}));}
