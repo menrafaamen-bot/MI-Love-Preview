@@ -215,7 +215,7 @@ async function upgradeLifeCharacters(){
   document.dispatchEvent(new CustomEvent("mi-sim-assets",{detail:{characters:partner?2:1}}));
  }catch(e){console.warn("MI realistic avatar loading failed",e);document.dispatchEvent(new CustomEvent("mi-sim-assets",{detail:{characters:0,error:String(e?.message||e)}}));}
 }
-function updateCamera(){const dir=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw));camera.position.set(dir.x*zoom,1.05+zoom*.62,3.0+dir.z*zoom);camera.lookAt(0,1.05,3.0);camera.updateProjectionMatrix();}
+function updateCamera(){const focus=new THREE.Vector3(0,1.18,.45);const dir=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw));camera.position.set(focus.x+dir.x*zoom,focus.y+zoom*.42,focus.z+dir.z*zoom);camera.lookAt(focus);camera.updateProjectionMatrix();}
 function walkTo(p){
  const step=.35,minX=-5.25,minZ=-4.25,nx=31,nz=63;
  const toCell=v=>Math.max(0,Math.min(nx-1,Math.round((v-minX)/step)));
