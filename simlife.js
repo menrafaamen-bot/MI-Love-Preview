@@ -332,8 +332,8 @@ function applyProceduralSit(actor){
  if(mixer)mixer.stopAllAction();
  actor.userData.miCurrentAction=null;
  const pose={};
- const wanted={hips:[0,0,0],leftupleg:[1.22,0,0],rightupleg:[1.22,0,0],leftleg:[-1.72,0,0],rightleg:[-1.72,0,0],leftfoot:[.5,0,0],rightfoot:[.5,0,0],spine:[-.10,0,0],spine1:[-.06,0,0]};
- const aliases={hips:["hips","pelvis"],leftupleg:["leftupleg","leftupperleg","leftthigh","lthigh"],rightupleg:["rightupleg","rightupperleg","rightthigh","rthigh"],leftleg:["leftleg","leftcalf","leftlowerleg","lcalf"],rightleg:["rightleg","rightcalf","rightlowerleg","rcalf"],leftfoot:["leftfoot","lfoot"],rightfoot:["rightfoot","rfoot"],spine:["spine"],spine1:["spine1","chest"]};
+ const wanted={hips:[0,0,0],leftupleg:[-1.18,0,0],rightupleg:[-1.18,0,0],leftleg:[1.48,0,0],rightleg:[1.48,0,0],leftfoot:[-.25,0,0],rightfoot:[-.25,0,0],spine:[-.08,0,0],spine1:[-.04,0,0],leftarm:[0,0,1.22],rightarm:[0,0,-1.22],leftforearm:[0,0,-.38],rightforearm:[0,0,.38]};
+ const aliases={hips:["hips","pelvis"],leftupleg:["leftupleg","leftupperleg","leftthigh","lthigh"],rightupleg:["rightupleg","rightupperleg","rightthigh","rthigh"],leftleg:["leftleg","leftcalf","leftlowerleg","lcalf"],rightleg:["rightleg","rightcalf","rightlowerleg","rcalf"],leftfoot:["leftfoot","lfoot"],rightfoot:["rightfoot","rfoot"],spine:["spine"],spine1:["spine1","chest"],leftarm:["leftarm","leftupperarm","lupperarm"],rightarm:["rightarm","rightupperarm","rupperarm"],leftforearm:["leftforearm","leftlowerarm","lforearm"],rightforearm:["rightforearm","rightlowerarm","rforearm"]};
  actor.traverse(o=>{
   if(!o.isBone)return;
   const key=o.name.toLowerCase().replace(/[^a-z0-9]/g,"").replace(/^mixamorig:?/,"").replace(/^bip01:?/,"");
@@ -372,34 +372,18 @@ function resetProceduralSit(actor){
  if(!actor)return;
  const clipByAction={tv:"Think",read:"Think",coffee:"Drink",social:"Talk",wave:"Wave",laugh:"Laugh",cheer:"Cheer",phone:"Phone",eat:"Idle",plant:"Idle"};
  if(kind==="sit"){
-  // Use a real chair sit-down motion, then keep the character seated with
-  // the matching seated idle. Do not mark the actor seated before the clip ends.
-  const token=(actor.userData.miSitToken||0)+1;
-  actor.userData.miSitToken=token;
+  // Apply a deterministic seated pose directly. The external FBX retarget
+  // animation freezes on this avatar rig, so do not wait on a mixer event.
+  actor.userData.miSitToken=(actor.userData.miSitToken||0)+1;
   resetProceduralSit(actor);
-  actor.userData.miSeated=false;
-  actor.userData.miPose="sitting_down";
-  try{
-   await playRocketboxClip(actor,"sitDown");
-   if(actor.userData.miSitToken!==token)return;
-   actor.userData.miSeated=true;
+  const seated=applyProceduralSit(actor);
+  if(!seated){
+   actor.userData.miPose="standing";
+   playLifeClip(actor,"Idle",.2);
+   console.error("MI seated pose could not bind the required avatar bones");
+  }else{
    actor.userData.miPose="seated";
-   await playRocketboxClip(actor,"sitIdle",{loop:true});
-  }catch(e){
-   if(actor.userData.miSitToken===token){
-    // The procedural fallback was implemented but never called here.
-    // Stop any failed/interrupted animation and apply the seated bone pose.
-    const seated=applyProceduralSit(actor);
-    if(!seated){
-     actor.userData.miSeated=false;
-     actor.userData.miPose="standing";
-     playLifeClip(actor,"Idle",.2);
-     console.error("MI sit fallback could not find the required avatar bones:",e);
-    }else{
-     actor.userData.miPose="seated";
-     console.warn("MI is using its procedural seated pose because the FBX sit clip failed:",e);
-    }
-   }
+   console.info("MI seated pose applied");
   }
   return;
  }
