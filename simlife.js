@@ -427,11 +427,15 @@ export function interactMISimObject(kind){
  const bounds=new THREE.Box3().setFromObject(found.mesh),center=bounds.getCenter(new THREE.Vector3()),size=bounds.getSize(new THREE.Vector3());
  pendingAction=kind;
  if(kind==="sit"&&found.name==="الأريكة"){
-  // Walk around the sofa's side, outside its collision radius, then seat the avatar on the cushion.
-  const side=actor.position.x<=center.x? -1:1;
-  const approach=new THREE.Vector3(center.x+side*2.42,0,center.z);
-  actor.userData.miSeatAnchor=new THREE.Vector3(center.x,0,center.z+Math.max(.48,Math.min(.85,size.z*.32)));
-  walkTo(approach);
+  // Seat directly at the cushion center: imported furniture collision boxes can
+  // otherwise stop the approach path before the sit action is ever triggered.
+  const seatZ=center.z+size.z*.08;
+  actor.userData.miSeatAnchor=null;
+  target=null;moving=false;pendingAction=null;
+  resetProceduralSit(actor);
+  actor.position.set(center.x,0,seatZ);
+  actor.rotation.y=Math.PI;
+  interact("sit");
  }else{
   actor.userData.miSeatAnchor=null;
   const away=actor.position.clone().sub(center);away.y=0;if(away.lengthSq()<.01)away.set(0,0,1);away.normalize();
