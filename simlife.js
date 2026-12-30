@@ -211,7 +211,8 @@ function makeHouseRooms(){
    // Remove primitive stand-ins only when the imported room exposes a matching object.
    if(mapped.some(Boolean)){
     const fallbackNames=name==="غرفة المعيشة الواقعية"?["floor","floor plank","back wall","left wall","right wall","window frame","window glass","window mullion","window crossbar","curtain","rug","rug inset","sofa","sofa base","sofa back","sofa arm","seat cushion","throw pillow","coffee table","table top","table leg","book","vase","tv console","television","tv screen","bookcase","shelf","floor lamp","dining table","chair seat","chair back"]:name==="غرفة النوم"?["bedroom floor","bed frame","mattress","duvet","bed pillow","headboard"]:name==="المطبخ الواقعي"?["kitchen lower cabinets","kitchen stone counter","kitchen upper cabinets","backsplash","sink","fridge","fridge handle","kitchen island","island top","bar stool seat","bar stool stem"]:name==="مغسلة الحمّام"?["bath vanity","bath basin"]:name==="المرحاض"?["toilet"]:name==="حوض الاستحمام"?["shower tray","shower glass","shower top rail"]:removeNames;
-    for(const oldName of fallbackNames){const matches=[];scene.traverse(o=>{if(o!==model&&o.name===oldName)matches.push(o);});for(const old of matches)old.parent?.remove(old);}
+    const importedNodeIds=new Set();model.traverse(o=>importedNodeIds.add(o.id));
+    for(const oldName of fallbackNames){const matches=[];scene.traverse(o=>{if(!importedNodeIds.has(o.id)&&o.name===oldName)matches.push(o);});for(const old of matches)old.parent?.remove(old);}
    }
    document.dispatchEvent(new CustomEvent("mi-sim-assets",{detail:{furniture:[name],mapped:mapped.filter(Boolean).length}}));
   }catch(err){console.warn("MI real asset unavailable:",name,err);}
