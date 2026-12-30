@@ -4,7 +4,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 let host, scene, camera, renderer, raf, observer, ready=false;
 let sim, selected="mano", target=null, moving=false, waypoints=[], pendingAction=null, yaw=0, zoom=10;
 let needs={hunger:82,energy:76,hygiene:88,fun:72,social:80};
-let last=0, clock=new THREE.Clock(), objects=[], obstacles=[], mixers=[], partner=null, activeAvatar=null;
+let last=0, clock=new THREE.Clock(), objects=[], obstacles=[], rectObstacles=[], mixers=[], partner=null, activeAvatar=null;
 const ray=new THREE.Raycaster(), pointer=new THREE.Vector2();
 const mat=(color,roughness=.8,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
 const box=(parent,name,w,h,d,material,x,y,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.name=name;m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;};
@@ -19,6 +19,15 @@ async function loadRealFurniture(url,name,x,z,targetWidth,rotationY=0){
  root.position.set(x-center.x*scale, -bounds.min.y*scale, z-center.z*scale);
  root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true; if(o.material){o.material.envMapIntensity=1;}}});
  scene.add(root);
+ // Build collision rectangles from individual furniture meshes in imported GLB assets.
+ root.updateMatrixWorld(true);
+ root.traverse(o=>{
+  if(!o.isMesh)return;
+  const b=new THREE.Box3().setFromObject(o),s=b.getSize(new THREE.Vector3());
+  if(s.y<.28||s.x<.18||s.z<.18||s.x>4.2||s.z>4.2)return;
+  if(b.max.y<.28||b.min.y>2.8)return;
+  rectObstacles.push({minX:b.min.x-.22,maxX:b.max.x+.22,minZ:b.min.z-.22,maxZ:b.max.z+.22});
+ });
  return root;
 }
 function makeRoom(){
@@ -258,7 +267,7 @@ export function initMISim(element){
  let pinch=0;renderer.domElement.addEventListener("touchstart",e=>{if(e.touches.length===2)pinch=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);},{passive:true});renderer.domElement.addEventListener("touchmove",e=>{if(e.touches.length===2){const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);zoom=THREE.MathUtils.clamp(zoom+(pinch-d)*.025,7,15);pinch=d;updateCamera();}},{passive:true});
  observer=new ResizeObserver(()=>{const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);});observer.observe(host);
  upgradeLifeCharacters();
- const render=()=>{raf=requestAnimationFrame(render);const dt=Math.min(clock.getDelta(),.05);for(const mixer of mixers)mixer.update(dt);if(moving&&target){const actor=activeAvatar||sim;const d=target.clone().sub(actor.position);d.y=0;if(d.length()<.16){moving=false;target=null;if(pendingAction){const action=pendingAction;pendingAction=null;interact(action);}}else{d.normalize();const speed=2.35;const next=actor.position.clone().addScaledVector(d,dt*speed);const radius=.34;const clear=(p)=>obstacles.every(o=>Math.hypot(p.x-o.x,p.z-o.z)>=o.r+radius);let resolved=next;if(!clear(next)){const slideX=actor.position.clone();slideX.x=next.x;const slideZ=actor.position.clone();slideZ.z=next.z;if(clear(slideX))resolved=slideX;else if(clear(slideZ))resolved=slideZ;else{moving=false;target=null;pendingAction=null;resolved=null;}}if(resolved){actor.position.copy(resolved);actor.rotation.y=Math.atan2(d.x,d.z);}}}renderer.render(scene,camera);};render();ready=true;return true;
+ const render=()=>{raf=requestAnimationFrame(render);const dt=Math.min(clock.getDelta(),.05);for(const mixer of mixers)mixer.update(dt);if(moving&&target){const actor=activeAvatar||sim;const d=target.clone().sub(actor.position);d.y=0;if(d.length()<.16){moving=false;target=null;if(pendingAction){const action=pendingAction;pendingAction=null;interact(action);}}else{d.normalize();const speed=2.35;const next=actor.position.clone().addScaledVector(d,dt*speed);const radius=.34;const clear=(p)=>obstacles.every(o=>Math.hypot(p.x-o.x,p.z-o.z)>=o.r+radius)&&rectObstacles.every(o=>p.x<o.minX-radius||p.x>o.maxX+radius||p.z<o.minZ-radius||p.z>o.maxZ+radius);let resolved=next;if(!clear(next)){const slideX=actor.position.clone();slideX.x=next.x;const slideZ=actor.position.clone();slideZ.z=next.z;if(clear(slideX))resolved=slideX;else if(clear(slideZ))resolved=slideZ;else{moving=false;target=null;pendingAction=null;resolved=null;}}if(resolved){actor.position.copy(resolved);actor.rotation.y=Math.atan2(d.x,d.z);}}}renderer.render(scene,camera);};render();ready=true;return true;
  }catch(e){console.error("MI sim init",e);return false;}
 }
 export function moveMISim(dx,dz){const actor=activeAvatar||sim;if(!actor)return;walkTo(actor.position.clone().add(new THREE.Vector3(dx,0,dz).multiplyScalar(1.8)));}
