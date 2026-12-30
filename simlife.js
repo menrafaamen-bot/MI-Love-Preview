@@ -279,24 +279,25 @@ async function getRocketboxClip(actor,move){
  actor.userData.miRocketboxClips=actor.userData.miRocketboxClips||{};
  if(actor.userData.miRocketboxClips[move])return actor.userData.miRocketboxClips[move];
  const source=await getRocketboxSource(rocketboxPath(actor,move));
- let sourceMesh=null,targetMesh=null,sourceBones=[];
- source.traverse(o=>{if(!sourceMesh&&o.isSkinnedMesh)sourceMesh=o;if(o.isBone)sourceBones.push(o);});
+ let targetMesh=null,sourceBones=[];
+ source.traverse(o=>{if(o.isBone)sourceBones.push(o);});
  actor.traverse(o=>{if(!targetMesh&&o.isSkinnedMesh)targetMesh=o;});
  if(!targetMesh||!source.animations?.length)throw new Error("Rocketbox animation rig unavailable: "+move);
- // Some Rocketbox motion FBXs contain only the Biped skeleton and animation, not a skinned mesh.
- const sourceRig=sourceMesh||new THREE.Skeleton(sourceBones);
- if(!sourceBones.length&&!sourceMesh)throw new Error("Rocketbox source bones missing: "+move);
+ if(!sourceBones.length)throw new Error("Rocketbox source bones missing: "+move);
  const names={};
  for(const [targetName,sourceName] of Object.entries(rocketboxRigNames))names["mixamorig:"+targetName]=sourceName;
- const clip=retargetClip(targetMesh,sourceRig,source.animations[0],{names,hip:"Bip01 Pelvis",fps:30,useFirstFramePosition:false});
+ // Retarget from the FBX scene root (the animation files contain a skeleton, not a skinned mesh).
+ // Bind the resulting .bones[...] tracks to the actual SkinnedMesh, not the outer avatar Group.
+ const clip=retargetClip(targetMesh,source,source.animations[0],{names,hip:"Bip01 Pelvis",fps:30,useFirstFramePosition:false});
  clip.name="RB_"+move;
+ actor.userData.miRocketboxTargetMesh=targetMesh;
  actor.userData.miRocketboxClips[move]=clip;
  return clip;
 }
 async function playRocketboxClip(actor,move,{loop=false,next=null}={}){
  const mixer=actor?.userData.miMixer;if(!mixer)return false;
  const clip=await getRocketboxClip(actor,move);
- const action=mixer.clipAction(clip),previous=actor.userData.miCurrentAction;
+ const action=mixer.clipAction(clip,actor.userData.miRocketboxTargetMesh||actor),previous=actor.userData.miCurrentAction;
  action.reset().setEffectiveWeight(1).setLoop(loop?THREE.LoopRepeat:THREE.LoopOnce,loop?Infinity:1);
  action.clampWhenFinished=!loop;action.play();
  if(previous&&previous!==action)action.crossFadeFrom(previous,.24,false);
