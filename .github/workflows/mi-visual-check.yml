@@ -47,11 +47,10 @@ jobs:
             await page.getByRole('button',{name:/عالمنا/}).click({timeout:30000});
             await page.locator('#mi3d canvas').waitFor({state:'visible',timeout:60000});
             await page.waitForTimeout(18000);
-            const gameBox=await page.locator('#mi3d').boundingBox();
-            if(!gameBox)throw new Error('Game canvas has no visible bounds.');
+            await page.evaluate(()=>document.querySelector('#mi3d').scrollIntoView({block:'center'}));
             require('fs').writeFileSync('artifacts/browser-errors.txt',errors.join('\n')||'No browser console/page errors captured.');
             require('fs').writeFileSync('artifacts/asset-load-results.json',JSON.stringify(await page.evaluate(()=>window.__miAssets.furniture),null,2));
-            await page.screenshot({path:'artifacts/mi-before-interaction.png',clip:gameBox,timeout:60000});
+            await page.screenshot({path:'artifacts/mi-before-interaction.png',timeout:60000});
             for (const selector of ['.mi-game-pad button','.mi-game-top button']) {
               const controls=page.locator(selector);
               if(await controls.count()===0)throw new Error('Missing in-game control group: '+selector);
@@ -72,8 +71,7 @@ jobs:
             require('fs').writeFileSync('artifacts/browser-errors.txt',errors.join('\n')||'No browser console/page errors captured.');
             require('fs').writeFileSync('artifacts/sit-action-result.json',JSON.stringify(actionResult,null,2));
             require('fs').writeFileSync('artifacts/asset-load-results.json',JSON.stringify(await page.evaluate(()=>window.__miAssets.furniture),null,2));
-            const finalBox=await page.locator('#mi3d').boundingBox();
-            await page.screenshot({path:'artifacts/mi-sofa-after-sit.png',clip:finalBox||gameBox,timeout:60000});
+            await page.screenshot({path:'artifacts/mi-sofa-after-sit.png',timeout:60000});
             if(actionResult?.pose!=='seated')throw new Error('Sit action did not reach seated pose: '+JSON.stringify(actionResult));
             if((await page.evaluate(()=>window.__miAssets.furniture.length))<6)throw new Error('Not all room GLBs loaded; see asset-load-results.json and browser-errors.txt.');
             if(errors.some(e=>e.includes('CORS policy')))throw new Error('A 3D asset still fails CORS: '+errors.filter(e=>e.includes('CORS policy')).join('\n'));
