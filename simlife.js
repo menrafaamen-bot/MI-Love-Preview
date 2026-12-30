@@ -209,6 +209,7 @@ async function upgradeLifeCharacters(){
  try{
   const old=sim;
   sim=await loadLifeCharacter("https://raw.githubusercontent.com/memoriesrohit/avatar-studio/main/models/daniel_formal.glb","Mano",-0.85);
+  activeAvatar=sim;selected="mano";
   scene.remove(old);
   try{partner=await loadLifeCharacter("https://raw.githubusercontent.com/memoriesrohit/avatar-studio/main/models/sophia_formal.glb","Eman",0.85);}
   catch(e){console.warn("Second MI character model unavailable",e);}
