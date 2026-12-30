@@ -312,7 +312,11 @@ function rocketboxPath(actor,move){
   talk:sex+"_gestic_talk_neutral_01.max.fbx",
   wave:sex+"_wave_01.max.fbx",
   read:sex+"_documentfile_idle.max.fbx",
-  crouch:sex+"_crouch_idle.max.fbx"
+  crouch:sex+"_crouch_idle.max.fbx",
+  crouchWork:sex+"_crouch_gestic.max.fbx",
+  work:sex+"_work_table.max.fbx",
+  laugh:sex+"_gestic_laugh_low.max.fbx",
+  cheer:sex+"_cheer_01.max.fbx"
  };
  return rocketboxBase+folder+"/"+(files[move]||files.sitIdle);
 }
@@ -415,18 +419,24 @@ function resetProceduralSit(actor){
  }
  if(actor.userData.miSeated){actor.userData.miSitToken=(actor.userData.miSitToken||0)+1;actor.userData.miSeated=false;resetProceduralSit(actor);}
  const actions={
-  coffee:{move:"drink",loop:true,pose:"drinking"},
-  eat:{move:"drink",loop:true,pose:"eating"},
-  phone:{move:"phone",loop:true,pose:"using-phone"},
-  social:{move:"talk",loop:true,pose:"talking"},
-  wave:{move:"wave",loop:true,pose:"waving"},
-  read:{move:"read",loop:true,pose:"reading"},
-  plant:{move:"crouch",loop:true,pose:"gardening"},
-  water:{move:"crouch",loop:true,pose:"watering"}
+  coffee:{move:"drink",pose:"drinking"},
+  eat:{move:"drink",pose:"eating"},
+  phone:{move:"phone",pose:"using-phone"},
+  social:{move:"talk",pose:"talking"},
+  wave:{move:"wave",pose:"waving"},
+  read:{move:"read",pose:"reading"},
+  plant:{move:"crouchWork",pose:"gardening"},
+  water:{move:"crouchWork",pose:"watering"},
+  cook:{move:"work",pose:"cooking"},
+  wash:{move:"crouchWork",pose:"washing"},
+  shower:{move:"crouchWork",pose:"showering"},
+  toilet:{move:"crouch",pose:"using-toilet"},
+  laugh:{move:"laugh",pose:"laughing"},
+  cheer:{move:"cheer",pose:"cheering"}
  };
  const action=actions[kind];
  if(action){
-  try{await playRocketboxClip(actor,action.move,{loop:action.loop});actor.userData.miPose=action.pose;return;}
+  try{await playRocketboxClip(actor,action.move,{loop:true});actor.userData.miPose=action.pose;return;}
   catch(err){console.warn("MI action animation unavailable:",kind,err);}
  }
  // Do not label an idle animation as sleep/cooking/washing: keep the character
