@@ -4,7 +4,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 let host, scene, camera, renderer, raf, observer, ready=false;
 let sim, selected="mano", target=null, moving=false, waypoints=[], pendingAction=null, yaw=0, zoom=10;
 let needs={hunger:82,energy:76,hygiene:88,fun:72,social:80};
-let last=0, clock=new THREE.Clock(), objects=[], obstacles=[], rectObstacles=[], mixers=[], partner=null, activeAvatar=null;
+let last=0, clock=new THREE.Clock(), objects=[], obstacles=[], rectObstacles=[], mixers=[], partner=null, activeAvatar=null, selectedObject=null;
 const ray=new THREE.Raycaster(), pointer=new THREE.Vector2();
 const mat=(color,roughness=.8,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
 const box=(parent,name,w,h,d,material,x,y,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.name=name;m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;};
@@ -66,10 +66,13 @@ function makeRoom(){
  box(table,"table top",2.05,.14,1.05,mat("#73523d"),0,.62,0);
  for(const x of [-.83,.83])for(const z of [-.37,.37])box(table,"table leg",.09,.58,.09,mat("#594333"),x,.29,z);
  box(table,"book",.48,.055,.34,mat("#d9d0c0"),-.42,.72,.08);
+ objects.push({name:"طاولة القهوة",mesh:table,actions:[{label:"رتّب الطاولة",kind:"read"},{label:"اجلس بجانب الطاولة",kind:"sit"}]});
+ objects.push({name:"الأريكة",mesh:sofa,actions:[{label:"اجلس واسترخِ",kind:"sit"},{label:"شاهد التلفاز",kind:"tv"},{label:"تحدث مع إيمان",kind:"social"}]});
  const vase=new THREE.Mesh(new THREE.CylinderGeometry(.12,.17,.36,18),mat("#d2b79a"));vase.position.set(.48,.86,-.12);table.add(vase);
  // TV console
  box(scene,"tv console",2.5,.55,.52,mat("#80624b"),-3.7,.3,.3);
  box(scene,"television",2.0,1.2,.12,mat("#171d23",.2,.3),-3.7,1.42,.02);
+ objects.push({name:"التلفاز",mesh:scene.children.find(o=>o.name==="television"),actions:[{label:"شاهد التلفاز",kind:"tv"}]});
  box(scene,"tv screen",1.86,1.05,.025,mat("#26343b",.18,.2),-3.7,1.43,.095);
  // bookshelf
  box(scene,"bookcase",1.5,2.65,.42,mat("#76583f"),4.95,1.32,-3.75);
@@ -234,7 +237,7 @@ function walkTo(p){
  const x=THREE.MathUtils.clamp(p.x,-4.9,4.9),z=THREE.MathUtils.clamp(p.z,-3.9,16.8);
  target=new THREE.Vector3(x,0,z);waypoints=[];moving=actor.position.distanceTo(target)>.12;
 }
-function interact(kind){if(!sim)return;pendingAction=null;moving=false;target=null;const effects={sit:{energy:3,fun:1},tv:{fun:16,energy:2},read:{fun:9,social:1},plant:{fun:3},eat:{hunger:22,social:1},coffee:{fun:2}};const e=effects[kind]||{};for(const k in e)needs[k]=Math.min(100,needs[k]+e[k]);document.dispatchEvent(new CustomEvent("mi-sim-action",{detail:{kind,needs:{...needs}}}));}
+function interact(kind){if(!sim)return;pendingAction=null;moving=false;target=null;const effects={sit:{energy:3,fun:1},tv:{fun:16,energy:2},read:{fun:9,social:1},plant:{hygiene:5},eat:{hunger:22,social:1},coffee:{fun:2},social:{social:14,fun:5}};const e=effects[kind]||{};for(const k in e)needs[k]=Math.min(100,needs[k]+e[k]);const actor=activeAvatar||sim;if(actor){actor.userData.miAction=kind;actor.userData.miActionUntil=performance.now()+1800;}document.dispatchEvent(new CustomEvent("mi-sim-action",{detail:{kind,needs:{...needs}}}));}
 function onTap(ev){
  const rect=renderer.domElement.getBoundingClientRect();
  pointer.x=((ev.clientX-rect.left)/rect.width)*2-1;
@@ -252,10 +255,9 @@ function onTap(ev){
   while(node&&node!==scene&&!found){found=objects.find(o=>o.mesh===node);node=node.parent;}
   if(!found)found=objects.find(o=>o.mesh&&new THREE.Box3().setFromObject(o.mesh).containsPoint(hit.point));
   if(found&&actor){
+   selectedObject=found;
    document.dispatchEvent(new CustomEvent("mi-sim-object",{detail:found}));
-   const bounds=new THREE.Box3().setFromObject(found.mesh),center=bounds.getCenter(new THREE.Vector3()),size=bounds.getSize(new THREE.Vector3());
-   const away=actor.position.clone().sub(center);away.y=0;if(away.lengthSq()<.01)away.set(0,0,1);away.normalize();
-   pendingAction=found.kind;walkTo(center.addScaledVector(away,Math.max(size.x,size.z)*.5+.8));return;
+   return;
   }
  }
  const ground=new THREE.Plane(new THREE.Vector3(0,1,0),0),point=new THREE.Vector3();
@@ -275,6 +277,15 @@ export function initMISim(element){
 }
 export function moveMISim(dx,dz){const actor=activeAvatar||sim;if(!actor)return;walkTo(actor.position.clone().add(new THREE.Vector3(dx,0,dz).multiplyScalar(1.8)));}
 export function doMISimAction(kind){interact(kind);}
+export function interactMISimObject(kind){
+ const found=selectedObject,actor=activeAvatar||sim;
+ if(!found||!found.mesh||!actor)return;
+ const bounds=new THREE.Box3().setFromObject(found.mesh),center=bounds.getCenter(new THREE.Vector3()),size=bounds.getSize(new THREE.Vector3());
+ const away=actor.position.clone().sub(center);away.y=0;if(away.lengthSq()<.01)away.set(0,0,1);away.normalize();
+ pendingAction=kind;
+ walkTo(center.addScaledVector(away,Math.max(size.x,size.z)*.5+.85));
+ document.dispatchEvent(new CustomEvent("mi-sim-action-start",{detail:{object:found.name,kind}}));
+}
 export function selectMISim(id){selected=id;document.dispatchEvent(new CustomEvent("mi-sim-select",{detail:{id}}));}
 export function disposeMISim(){if(raf)cancelAnimationFrame(raf);observer?.disconnect();renderer?.dispose();ready=false;}
 
