@@ -77,7 +77,7 @@ function makeRoom(){
  const table=new THREE.Group();table.name="coffee table";table.position.set(0,0,-.25);scene.add(table);
  // Explicit collision footprint for the locally-built coffee table (not a GLB asset).
  // Include the tabletop and legs so the avatar cannot walk through or under it.
- rectObstacles.push({minX:-1.11,maxX:1.11,minZ:-.86,maxZ:.36});
+ // Real imported furniture supplies its own collision bounds.
  box(table,"table top",2.05,.14,1.05,mat("#73523d"),0,.62,0);
  for(const x of [-.83,.83])for(const z of [-.37,.37])box(table,"table leg",.09,.58,.09,mat("#594333"),x,.29,z);
  box(table,"book",.48,.055,.34,mat("#d9d0c0"),-.42,.72,.08);
@@ -104,7 +104,7 @@ function makeRoom(){
  for(const x of [3.1,4.5])for(const z of [2.8,3.7]){box(scene,"chair seat",.62,.16,.62,mat("#8b6c52"),x,.48,z);box(scene,"chair back",.62,.75,.12,mat("#9a795d"),x,.88,z+.25);}
  // interactive objects register
  objects=[{name:"الأريكة",mesh:sofa,actions:[{label:"اجلس واسترخِ",kind:"sit"},{label:"شاهد التلفاز",kind:"tv"},{label:"تحدث مع إيمان",kind:"social"}]},{name:"التلفاز",mesh:scene.children.find(o=>o.name==="television"),actions:[{label:"شاهد التلفاز",kind:"tv"}]},{name:"طاولة القهوة",mesh:table,actions:[{label:"اشرب القهوة",kind:"coffee"},{label:"رتّب الطاولة",kind:"read"}]},{name:"مكتبة الكتب",mesh:scene.children.find(o=>o.name==="bookcase"),actions:[{label:"اقرأ كتاباً",kind:"read"}]},{name:"نبات الزينة",mesh:pot,actions:[{label:"اسقِ النبتة",kind:"water"}]},{name:"طاولة الطعام",mesh:scene.children.find(o=>o.name==="dining table"),actions:[{label:"تناول الطعام",kind:"eat"},{label:"اجلس للطعام",kind:"sit"}]}];
- obstacles=[{x:0,z:-2.65,r:1.85},{x:0,z:-.25,r:1.25},{x:-3.7,z:.3,r:1.05},{x:4.95,z:-3.75,r:.9},{x:3.8,z:3.25,r:1.05},{x:-5,z:-3.1,r:.48},{x:4.5,z:1.4,r:.48}];
+ obstacles=[];
  
  makeAvatar();
 }
@@ -223,7 +223,7 @@ function makeHouseRooms(){
  replaceWithGLB("https://tevy.dev/models/bathroom-vanity/v1/lod0.glb","مغسلة الحمّام",1.55,15.1,.81,[]);
  replaceWithGLB("https://tevy.dev/models/toilet/v1/lod0.glb","المرحاض",4.25,16.3,.66,[]);
  replaceWithGLB("https://tevy.dev/models/bathtub/v1/lod0.glb","حوض الاستحمام",-3.7,15.85,1.7,[]);
- obstacles.push({x:-3.7,z:15.85,r:1.2},{x:1.55,z:15.1,r:1.05},{x:4.25,z:16.3,r:.78},{x:-4.55,z:10.15,r:.58},{x:-.65,z:10.15,r:.58},{x:2.6,z:9.0,r:.55});
+ obstacles.push({x:-4.55,z:10.15,r:.58},{x:-.65,z:10.15,r:.58},{x:2.6,z:9.0,r:.55});
 }
 function makeAvatar(){
  const root=new THREE.Group();root.name="Mano-loading";scene.add(root);
