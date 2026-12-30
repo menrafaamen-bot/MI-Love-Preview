@@ -1,0 +1,53 @@
+name: MI visual interaction check
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: write
+jobs:
+  browser-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install Playwright
+        run: |
+          npm init -y
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Open MI and exercise sofa interaction
+        run: |
+          mkdir -p artifacts
+          cat > mi-visual-check.cjs <<'EOF'
+          const { chromium } = require('playwright');
+          (async()=>{
+            const browser=await chromium.launch({headless:true,args:['--use-gl=angle','--use-angle=swiftshader']});
+            const page=await browser.newPage({viewport:{width:412,height:915},deviceScaleFactor:1});
+            const errors=[];
+            page.on('pageerror',e=>errors.push(String(e)));
+            page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
+            await page.goto('https://menrafaamen-bot.github.io/MI-Love-Preview/?visual-check='+Date.now(),{waitUntil:'domcontentloaded',timeout:90000});
+            await page.getByRole('button',{name:/معاينة MI بدون حساب/}).click({timeout:30000});
+            await page.getByRole('button',{name:/عالمنا/}).click({timeout:30000});
+            await page.locator('#mi3d canvas').waitFor({state:'visible',timeout:60000});
+            await page.waitForTimeout(18000);
+            await page.getByRole('button',{name:/اجلس/}).click({timeout:30000});
+            await page.waitForTimeout(10000);
+            await page.screenshot({path:'artifacts/mi-sofa-after-sit.png',fullPage:true});
+            require('fs').writeFileSync('artifacts/browser-errors.txt',errors.join('\n')||'No browser console/page errors captured.');
+            await browser.close();
+          })().catch(e=>{console.error(e);process.exit(1)});
+          EOF
+          node mi-visual-check.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mi-visual-check
+          path: artifacts/
+          if-no-files-found: warn
+          retention-days: 7
