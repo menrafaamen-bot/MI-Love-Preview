@@ -357,18 +357,16 @@ function resetProceduralSit(actor){
  if(!actor)return;
  const clipByAction={tv:"Think",read:"Think",coffee:"Drink",social:"Talk",wave:"Wave",laugh:"Laugh",cheer:"Cheer",phone:"Phone",eat:"Idle",plant:"Idle"};
  if(kind==="sit"){
-  actor.userData.miSeated=true;
-  actor.userData.miPose="sitting";
-  try{
-   await playRocketboxClip(actor,"sitDown",{next:"sitIdle"});
-   actor.userData.miPose="seated";
-   return;
-  }catch(error){
-   console.warn("MI chair animation failed; trying mapped seated pose",error);
-   const posed=applyProceduralSit(actor);
-   if(!posed)console.error("MI seated pose unavailable: avatar rig does not match required bones");
-   return;
+  // Apply the mapped Mixamo bone pose immediately. The external Rocketbox retarget
+  // can report a completed clip while leaving this GLB avatar visually upright.
+  // Stop all mixer actions first so the standing idle cannot overwrite the seated pose.
+  const posed=applyProceduralSit(actor);
+  if(!posed){
+   actor.userData.miSeated=false;
+   actor.userData.miPose="standing";
+   console.error("MI seated pose unavailable: required Mixamo bones were not found");
   }
+  return;
  }
  const clip=clipByAction[kind]||"Idle";
  const played=playLifeClip(actor,clip,.38)||playLifeClip(actor,"Idle",.38);
