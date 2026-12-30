@@ -324,7 +324,7 @@ function applyProceduralSit(actor){
  if(mixer)mixer.stopAllAction();
  actor.userData.miCurrentAction=null;
  const pose={};
- const wanted={hips:[0,0,0],leftupleg:[-1.25,0,0],rightupleg:[-1.25,0,0],leftleg:[1.25,0,0],rightleg:[1.25,0,0],leftfoot:[-.18,0,0],rightfoot:[-.18,0,0],spine:[-.06,0,0],spine1:[-.03,0,0],leftarm:[-.12,0,-.72],rightarm:[-.12,0,.72],leftforearm:[-.72,0,-.18],rightforearm:[-.72,0,.18]};
+ const wanted={hips:[0,0,0],leftupleg:[-1.25,0,0],rightupleg:[-1.25,0,0],leftleg:[1.25,0,0],rightleg:[1.25,0,0],leftfoot:[-.18,0,0],rightfoot:[-.18,0,0],spine:[-.06,0,0],spine1:[-.03,0,0]};
  const aliases={hips:["hips","pelvis","bip01pelvis"],leftupleg:["leftupleg","leftupperleg","leftthigh","lthigh","bip01lthigh"],rightupleg:["rightupleg","rightupperleg","rightthigh","rthigh","bip01rthigh"],leftleg:["leftleg","leftcalf","leftlowerleg","lcalf","bip01lcalf"],rightleg:["rightleg","rightcalf","rightlowerleg","rcalf","bip01rcalf"],leftfoot:["leftfoot","lfoot","bip01lfoot"],rightfoot:["rightfoot","rfoot","bip01rfoot"],spine:["spine","bip01spine"],spine1:["spine1","chest","bip01spine1"],leftarm:["leftarm","leftupperarm","lupperarm","bip01lupperarm"],rightarm:["rightarm","rightupperarm","rupperarm","bip01rupperarm"],leftforearm:["leftforearm","leftlowerarm","lforearm","bip01lforearm"],rightforearm:["rightforearm","rightlowerarm","rforearm","bip01rforearm"]};
  actor.traverse(o=>{
   if(!o.isBone)return;
@@ -466,11 +466,11 @@ export function interactMISimObject(kind){
   const seatSize=seatBounds.getSize(new THREE.Vector3());
   const sofaBounds=new THREE.Box3().setFromObject(found.mesh);
   const sofaCenter=sofaBounds.getCenter(new THREE.Vector3());
-  const seatZ=found.seatMesh?seatCenter.z+seatSize.z*.78:sofaCenter.z+sofaBounds.getSize(new THREE.Vector3()).z*.55;
+  const seatZ=found.seatMesh?seatCenter.z:sofaCenter.z+.08;
   actor.userData.miSeatAnchor={x:seatCenter.x,z:seatZ,top:seatBounds.max.y};
   target=null;moving=false;pendingAction=null;
   actor.userData.miSitToken=(actor.userData.miSitToken||0)+1;
-  actor.position.set(seatCenter.x,0,seatZ+.16);
+  actor.position.set(seatCenter.x,0,seatZ);
   actor.rotation.y=0;
   interact("sit"); }else{
   actor.userData.miSeatAnchor=null;
