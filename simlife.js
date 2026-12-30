@@ -330,11 +330,18 @@ function applyProceduralSit(actor){
   if(target==="hips")o.position.y-=.10;
  });
  actor.userData.miProceduralSitPose=pose;
+ const required=["hips","leftupleg","rightupleg","leftleg","rightleg"];
+ const valid=required.every(key=>!!pose[key]);
+ if(!valid){
+  for(const item of Object.values(pose)){item.bone.quaternion.copy(item.quaternion);item.bone.position.copy(item.position);}
+  actor.userData.miProceduralSitPose=null;
+  actor.userData.miSeated=false;
+  return false;
+ }
  actor.userData.miSeated=true;
  actor.userData.miPose="seated";
  console.info("MI procedural seated bones:",Object.keys(pose));
- const required=["hips","leftupleg","rightupleg","leftleg","rightleg"];
- return required.every(key=>!!pose[key]);
+ return true;
 }
 function resetProceduralSit(actor){
  const pose=actor?.userData?.miProceduralSitPose;
@@ -344,13 +351,24 @@ function resetProceduralSit(actor){
   item.bone.position.copy(item.position);
  }
  delete actor.userData.miProceduralSitPose;
+ actor.userData.miSeated=false;
+ actor.userData.miPose="standing";
 }async function setAvatarPose(actor,kind){
  if(!actor)return;
  const clipByAction={tv:"Think",read:"Think",coffee:"Drink",social:"Talk",wave:"Wave",laugh:"Laugh",cheer:"Cheer",phone:"Phone",eat:"Idle",plant:"Idle"};
  if(kind==="sit"){
-  const posed=applyProceduralSit(actor);
-  if(!posed)console.warn("MI seated pose could not map enough skeleton bones; mapped:",Object.keys(actor.userData.miProceduralSitPose||{}));
-  return;
+  actor.userData.miSeated=true;
+  actor.userData.miPose="sitting";
+  try{
+   await playRocketboxClip(actor,"sitDown",{next:"sitIdle"});
+   actor.userData.miPose="seated";
+   return;
+  }catch(error){
+   console.warn("MI chair animation failed; trying mapped seated pose",error);
+   const posed=applyProceduralSit(actor);
+   if(!posed)console.error("MI seated pose unavailable: avatar rig does not match required bones");
+   return;
+  }
  }
  const clip=clipByAction[kind]||"Idle";
  const played=playLifeClip(actor,clip,.38)||playLifeClip(actor,"Idle",.38);
