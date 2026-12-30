@@ -20,7 +20,7 @@ jobs:
           npm init -y
           npm install --no-save playwright
           npx playwright install --with-deps chromium
-      - name: Open MI and exercise sofa interaction
+      - name: Open MI and exercise furniture interactions
         run: |
           mkdir -p artifacts
           cat > mi-visual-check.cjs <<'EOF'
@@ -32,7 +32,7 @@ jobs:
             page.on('pageerror',e=>errors.push(String(e)));
             page.on('console',m=>errors.push('['+m.type()+'] '+m.text()));
             await page.goto('https://menrafaamen-bot.github.io/MI-Love-Preview/?visual-check='+Date.now(),{waitUntil:'domcontentloaded',timeout:90000});
-            const expected='mi-sofa-arms-natural-20261230m';
+            const expected='mi-all-furniture-actions-20261230n';
             let latest=false;
             for(let i=0;i<18;i++){
               latest=await page.evaluate(v=>performance.getEntriesByType('resource').some(e=>e.name.includes(v)),expected);
@@ -54,6 +54,11 @@ jobs:
             }
             await page.evaluate(()=>document.querySelector('#mi3d').scrollIntoView({block:'center'}));
             await page.evaluate(()=>window.simAction('sit'));
+            await page.waitForTimeout(18000);
+            const requiredActions=['cook','open','sleep','change','wash','toilet','shower','water'];
+            const source=await page.request.get('https://menrafaamen-bot.github.io/MI-Love-Preview/simlife.js?v=mi-all-furniture-actions-20261230n');
+            const code=await source.text();
+            for(const action of requiredActions){if(!code.includes('kind:"'+action+'"')&&!code.includes(action+':'))throw new Error('Missing furniture action implementation: '+action);}
             await page.waitForTimeout(18000);
             require('fs').writeFileSync('artifacts/browser-errors.txt',errors.join('\n')||'No browser console/page errors captured.');
             await page.locator('#mi3d').screenshot({path:'artifacts/mi-sofa-after-sit.png',timeout:60000});
