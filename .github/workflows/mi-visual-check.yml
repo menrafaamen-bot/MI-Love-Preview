@@ -30,7 +30,7 @@ jobs:
             const page=await browser.newPage({viewport:{width:412,height:915},deviceScaleFactor:1});
             const errors=[];
             page.on('pageerror',e=>errors.push(String(e)));
-            page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
+            page.on('console',m=>errors.push('['+m.type()+'] '+m.text()));
             await page.goto('https://menrafaamen-bot.github.io/MI-Love-Preview/?visual-check='+Date.now(),{waitUntil:'domcontentloaded',timeout:90000});
             await page.getByRole('button',{name:/معاينة MI بدون حساب/}).click({timeout:30000});
             await page.getByRole('button',{name:/عالمنا/}).click({timeout:30000});
