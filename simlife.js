@@ -496,6 +496,7 @@ export function interactMISimObject(kind){
  document.dispatchEvent(new CustomEvent("mi-sim-action-start",{detail:{object:found.name,kind}}));
 }
 export function selectMISim(id){selected=id;document.dispatchEvent(new CustomEvent("mi-sim-select",{detail:{id}}));}
-export function disposeMISim(){if(raf)cancelAnimationFrame(raf);observer?.disconnect();ktx2Loader?.dispose();ktx2Loader=null;renderer?.dispose();ready=false;}
+export function pauseMISimRender(){if(raf){cancelAnimationFrame(raf);raf=0;}}
+export function disposeMISim(){pauseMISimRender();observer?.disconnect();ktx2Loader?.dispose();ktx2Loader=null;renderer?.dispose();ready=false;}
 
 export function rotateMISim(delta){yaw+=delta*.32;updateCamera();}
