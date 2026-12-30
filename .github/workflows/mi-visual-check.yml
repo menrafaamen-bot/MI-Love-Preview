@@ -32,7 +32,7 @@ jobs:
             page.on('pageerror',e=>errors.push(String(e)));
             page.on('console',m=>errors.push('['+m.type()+'] '+m.text()));
             await page.goto('https://menrafaamen-bot.github.io/MI-Love-Preview/?visual-check='+Date.now(),{waitUntil:'domcontentloaded',timeout:90000});
-            const expected='mi-seated-pose-20261230j';
+            const expected='mi-seated-pose-20261230k';
             let latest=false;
             for(let i=0;i<18;i++){
               latest=await page.evaluate(v=>performance.getEntriesByType('resource').some(e=>e.name.includes(v)),expected);
