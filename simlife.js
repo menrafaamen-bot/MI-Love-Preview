@@ -279,13 +279,16 @@ async function getRocketboxClip(actor,move){
  actor.userData.miRocketboxClips=actor.userData.miRocketboxClips||{};
  if(actor.userData.miRocketboxClips[move])return actor.userData.miRocketboxClips[move];
  const source=await getRocketboxSource(rocketboxPath(actor,move));
- let sourceMesh=null,targetMesh=null;
- source.traverse(o=>{if(!sourceMesh&&o.isSkinnedMesh)sourceMesh=o;});
+ let sourceMesh=null,targetMesh=null,sourceBones=[];
+ source.traverse(o=>{if(!sourceMesh&&o.isSkinnedMesh)sourceMesh=o;if(o.isBone)sourceBones.push(o);});
  actor.traverse(o=>{if(!targetMesh&&o.isSkinnedMesh)targetMesh=o;});
- if(!sourceMesh||!targetMesh||!source.animations?.length)throw new Error("Rocketbox animation rig unavailable: "+move);
+ if(!targetMesh||!source.animations?.length)throw new Error("Rocketbox animation rig unavailable: "+move);
+ // Some Rocketbox motion FBXs contain only the Biped skeleton and animation, not a skinned mesh.
+ const sourceRig=sourceMesh||new THREE.Skeleton(sourceBones);
+ if(!sourceBones.length&&!sourceMesh)throw new Error("Rocketbox source bones missing: "+move);
  const names={};
  for(const [targetName,sourceName] of Object.entries(rocketboxRigNames))names["mixamorig:"+targetName]=sourceName;
- const clip=retargetClip(targetMesh,sourceMesh,source.animations[0],{names,hip:"Bip01 Pelvis",fps:30,useFirstFramePosition:false});
+ const clip=retargetClip(targetMesh,sourceRig,source.animations[0],{names,hip:"Bip01 Pelvis",fps:30,useFirstFramePosition:false});
  clip.name="RB_"+move;
  actor.userData.miRocketboxClips[move]=clip;
  return clip;
