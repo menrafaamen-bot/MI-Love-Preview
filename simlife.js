@@ -483,7 +483,7 @@ function resetProceduralSit(actor){
    actor.userData.miMixer?.stopAllAction();playLifeClip(actor,"Idle",.25);return;
   }
   actor.userData.miMixer?.stopAllAction();
-  actor.userData.miSleepRestore={position:actor.position.clone(),rotation:actor.rotation.clone()};
+  if(!actor.userData.miSleepRestore)actor.userData.miSleepRestore={position:actor.position.clone(),rotation:actor.rotation.clone()};
   actor.rotation.set(-Math.PI/2,0,0);
   actor.userData.miSleeping=true;actor.userData.miPose="sleeping";actor.userData.miSeated=false;
   return;
@@ -604,7 +604,17 @@ export function interactMISimObject(kind){
   actor.rotation.y=0;
   interact("sit"); }else{
   actor.userData.miSeatAnchor=null;
-  if(kind==="sleep"){const bedTop=Math.max(0,bounds.max.y-.08);actor.userData.miBedAnchor={x:center.x,y:bedTop,z:center.z,rotationY:0};}
+  if(kind==="sleep"){
+   // Place the avatar on the mattress directly; the old walking anchor could be blocked by room collisions.
+   const bedTop=Math.max(.72,bounds.max.y-.12);
+   actor.userData.miSleepRestore={position:actor.position.clone(),rotation:actor.rotation.clone()};
+   actor.position.set(center.x,bedTop,center.z+Math.min(1.05,size.z*.28));
+   actor.rotation.set(-Math.PI/2,0,0);
+   target=null;moving=false;pendingAction=null;
+   interact("sleep");
+   document.dispatchEvent(new CustomEvent("mi-sim-action-start",{detail:{object:found.name,kind}}));
+   return;
+  }
   const away=actor.position.clone().sub(center);away.y=0;if(away.lengthSq()<.01)away.set(0,0,1);away.normalize();
   walkTo(center.addScaledVector(away,Math.max(size.x,size.z)*.5+.85));
  }
