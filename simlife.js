@@ -381,18 +381,30 @@ function resetProceduralSit(actor){
  if(!actor)return;
  const clipByAction={tv:"Think",read:"Think",coffee:"Drink",social:"Talk",wave:"Wave",laugh:"Laugh",cheer:"Cheer",phone:"Phone",eat:"Idle",cook:"Idle",open:"Idle",sleep:"Idle",change:"Idle",wash:"Idle",toilet:"Idle",shower:"Idle",water:"Idle",plant:"Idle"};
  if(kind==="sit"){
-  // Apply a deterministic seated pose directly. The external FBX retarget
-  // animation freezes on this avatar rig, so do not wait on a mixer event.
   actor.userData.miSitToken=(actor.userData.miSitToken||0)+1;
   resetProceduralSit(actor);
+  // Prefer a native seated clip when the loaded character provides one.
+  // This avoids depending on a particular skeleton naming convention.
+  const clips=actor.userData.miClips||[];
+  const sitClip=clips.find(c=>/sit.*(idle|loop)|sitting|seated|chair.*sit/i.test(c.name))
+    ||clips.find(c=>/sit|chair/i.test(c.name));
+  if(sitClip&&actor.userData.miMixer){
+   const mixer=actor.userData.miMixer,action=mixer.clipAction(sitClip),previous=actor.userData.miCurrentAction;
+   action.reset().setEffectiveWeight(1).setLoop(THREE.LoopRepeat,Infinity).play();
+   if(previous&&previous!==action)action.crossFadeFrom(previous,.24,false);
+   actor.userData.miCurrentAction=action;actor.userData.miCurrentClip=sitClip.name;
+   actor.userData.miSeated=true;actor.userData.miPose="seated";
+   console.info("MI native seated clip applied:",sitClip.name);
+   return;
+  }
   const seated=applyProceduralSit(actor);
   if(!seated){
    actor.userData.miPose="standing";
    playLifeClip(actor,"Idle",.2);
-   console.error("MI seated pose could not bind the required avatar bones");
+   console.error("MI seated pose unavailable; no seated clip or compatible leg bones",clips.map(c=>c.name));
   }else{
    actor.userData.miPose="seated";
-   console.info("MI seated pose applied");
+   console.info("MI procedural seated pose applied");
   }
   return;
  }
