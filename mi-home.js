@@ -157,11 +157,11 @@ export function buildMIHome(scene){
  const V=(x,z)=>new THREE.Vector3(x,0,z);
  const objects=[
   {name:"الأريكة",mesh:sofa,actions:[{label:"اجلس على الأريكة",kind:"sit"}],seatAnchor:V(-1.15,-2.0),approachAnchor:V(-3.4,-2.0),seatRotation:0},
-  {name:"طاولة القهوة",mesh:coffee,approachAnchor:V(1.4,.15),actions:[{label:"اشرب القهوة",kind:"coffee"}]},
+  {name:"طاولة القهوة",mesh:coffee,approachAnchor:V(1.4,-.9),actions:[{label:"اشرب القهوة",kind:"coffee"}]},
   {name:"التلفاز",mesh:tv,approachAnchor:V(-2.65,-1.0),actions:[{label:"شاهد التلفاز",kind:"tv"}]},
   {name:"مكتبة الكتب",mesh:shelf,approachAnchor:V(3.8,-3.3),actions:[{label:"اقرأ كتاباً",kind:"read"}]},
   {name:"طاولة الطعام",mesh:dining,actions:[{label:"تناول الطعام",kind:"eat"}]},
-  {name:"كرسي الطعام",mesh:chairs[0],actions:[{label:"اجلس للطعام",kind:"sit"}],seatAnchor:V(2.2,3.05),approachAnchor:V(2.2,2.25),seatRotation:-Math.PI/2},
+  {name:"كرسي الطعام",mesh:chairs[0],actions:[{label:"اجلس للطعام",kind:"sit"}],seatAnchor:V(2.2,3.05),approachAnchor:V(1.0,3.05),seatRotation:-Math.PI/2},
   {name:"المطبخ",mesh:kitchen,approachAnchor:V(0,7.25),actions:[{label:"حضّر الطعام",kind:"cook"},{label:"تناول وجبة",kind:"eat"}]},
   {name:"الثلاجة",mesh:fridgeHit,approachAnchor:V(2.15,5.8),actions:[{label:"افتح الثلاجة",kind:"open"},{label:"خذ شيئاً للأكل",kind:"eat"}]},
   {name:"السرير",mesh:bed,actions:[{label:"نم واسترح",kind:"sleep"},{label:"اجلس على السرير",kind:"sit"}],seatAnchor:V(-2.35,11.55),approachAnchor:V(0,9.55),seatRotation:0},
