@@ -399,7 +399,7 @@ export async function interactMISimObject(kind){
  }
   if(kind==="sleep"){
    // Place the avatar on the mattress directly; the old walking anchor could be blocked by room collisions.
-   const bedTop=Math.max(.72,bounds.max.y-.12);
+   const bedTop=.82;
    if(actor.userData.miSeated)resetProceduralSit(actor);
    actor.userData.miSeated=false;
    actor.userData.miSleepRestore={position:actor.position.clone(),rotation:actor.rotation.clone()};
