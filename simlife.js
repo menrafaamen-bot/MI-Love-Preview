@@ -172,7 +172,19 @@ function makeHouseRooms(){
    };
    const assign=(objectName,pattern)=>{
     const item=objects.find(o=>o.name===objectName),mesh=pick(pattern);
-    if(item&&mesh){item.mesh=mesh;return true;}
+    if(item&&mesh){
+     item.mesh=mesh;
+     if(objectName==="الأريكة"){
+      const seatParts=nodes.filter(o=>/(seat|cushion|sofa.?pad|sitting)/i.test(o.name+" "+(o.parent?.name||"")));
+      seatParts.sort((a,b)=>{
+       const ba=new THREE.Box3().setFromObject(a),bb=new THREE.Box3().setFromObject(b);
+       const sa=ba.getSize(new THREE.Vector3()),sb=bb.getSize(new THREE.Vector3());
+       return sb.x*sb.z-sa.x*sa.z;
+      });
+      item.seatMesh=seatParts[0]||null;
+     }
+     return true;
+    }
     return false;
    };
    let mapped=[];
@@ -459,17 +471,21 @@ export function interactMISimObject(kind){
  const bounds=new THREE.Box3().setFromObject(found.mesh),center=bounds.getCenter(new THREE.Vector3()),size=bounds.getSize(new THREE.Vector3());
  pendingAction=kind;
  if(kind==="sit"&&found.name==="الأريكة"){
-  // The sofa faces the living area (+Z). Place the avatar on the actual
-  // cushion surface, not at the sofa's bounding-box center, and face outward
-  // toward the coffee table rather than into the sofa back.
-  const seatZ=center.z+size.z*.08;
-  actor.userData.miSeatAnchor=null;
+  // Anchor the actor to the cushion mesh, not the whole sofa bounds.
+  const seat=found.seatMesh||found.mesh;
+  seat.updateMatrixWorld(true);
+  const seatBounds=new THREE.Box3().setFromObject(seat);
+  const seatCenter=seatBounds.getCenter(new THREE.Vector3());
+  const seatSize=seatBounds.getSize(new THREE.Vector3());
+  const sofaBounds=new THREE.Box3().setFromObject(found.mesh);
+  const sofaCenter=sofaBounds.getCenter(new THREE.Vector3());
+  const seatZ=found.seatMesh?seatCenter.z+seatSize.z*.10:sofaCenter.z+sofaBounds.getSize(new THREE.Vector3()).z*.08;
+  actor.userData.miSeatAnchor={x:seatCenter.x,z:seatZ,top:seatBounds.max.y};
   target=null;moving=false;pendingAction=null;
   actor.userData.miSitToken=(actor.userData.miSitToken||0)+1;
-  actor.position.set(center.x,0,seatZ);
+  actor.position.set(seatCenter.x,0,seatZ);
   actor.rotation.y=0;
-  interact("sit");
- }else{
+  interact("sit"); }else{
   actor.userData.miSeatAnchor=null;
   const away=actor.position.clone().sub(center);away.y=0;if(away.lengthSq()<.01)away.set(0,0,1);away.normalize();
   walkTo(center.addScaledVector(away,Math.max(size.x,size.z)*.5+.85));
