@@ -44,7 +44,7 @@ jobs:
             await page.bringToFront();
             await page.getByRole('button',{name:/معاينة MI بدون حساب/}).click({timeout:30000});
             await page.evaluate(()=>{window.__miAssets={characters:0,furniture:[]};document.addEventListener('mi-sim-assets',e=>{if(e.detail.characters)window.__miAssets.characters=e.detail.characters;if(e.detail.furniture)window.__miAssets.furniture.push(e.detail);});});
-            await page.locator('button[onclick="show(\\'world\\')"]').click({timeout:30000});
+            await page.locator('button.tile').filter({hasText:'عالمنا'}).click({timeout:30000});
             await page.locator('#mi3d canvas').waitFor({state:'visible',timeout:60000});
             await page.waitForTimeout(18000);
             await page.evaluate(()=>document.querySelector('#mi3d').scrollIntoView({block:'center'}));
