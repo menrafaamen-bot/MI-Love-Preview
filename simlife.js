@@ -305,6 +305,7 @@ function resetProceduralSit(actor){
  if(!actor)return;
  endMIHandAction(actor);
  if(kind==="eat"||kind==="coffee"){
+  if(kind==="eat")applyProceduralSit(actor);
   if(beginMIHandAction(actor,kind))return;
   actor.userData.miPose="standing";
   console.warn("MI hand action bones unavailable:",kind);
