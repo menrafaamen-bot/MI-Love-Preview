@@ -52,7 +52,7 @@ jobs:
             await page.getByRole('button',{name:/الألعاب/}).first().click();
             await page.getByRole('button',{name:/ابدآ الجولة/}).first().click();
             await page.getByRole('button',{name:/التالي/}).click();
-            await page.getByRole('button',{name:/الرئيسية/}).click();
+            await page.getByRole('button',{name:/الرئيسية/}).last().click();
             await page.getByRole('button',{name:/ذكرياتنا/}).first().click();
             await page.locator('#memTitle').fill('اختبار');
             await page.locator('#memText').fill('ذكرى تجريبية');
@@ -64,7 +64,7 @@ jobs:
             await page.locator('#wishInput').fill('اختبار حلم مشترك');
             await page.getByRole('button',{name:/إضافة إلى القائمة/}).click();
             if(!(await page.getByText('اختبار حلم مشترك').count()))throw new Error('Wishlist add flow failed');
-            await page.getByRole('button',{name:/الرئيسية/}).click();
+            await page.getByRole('button',{name:/الرئيسية/}).last().click();
             await page.getByRole('button',{name:/اختاروا لنا/}).click();
             await page.getByRole('button',{name:/اختاروا لنا/}).last().click();
             if(errors.length)throw new Error(errors.join('\\n'));
