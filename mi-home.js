@@ -157,7 +157,7 @@ export function buildMIHome(scene){
  const cameraBlockers=[];scene.traverse(o=>{if(o.userData.miCameraBlocker)cameraBlockers.push(o);});
  const V=(x,z)=>new THREE.Vector3(x,0,z);
  const objects=[
-  {name:"الأريكة",mesh:sofa,actions:[{label:"اجلس على الأريكة",kind:"sit"}],seatAnchor:V(-1.15,-2.0),approachAnchor:V(-3.4,-2.0),seatRotation:0},
+  {name:"الأريكة",mesh:sofa,actions:[{label:"اجلس على الأريكة",kind:"sit"}],seatAnchor:V(-1.15,-2.0),approachPath:[V(-2.5,1.1),V(-2.65,-.15)],approachAnchor:V(-2.65,-.15),seatRotation:0},
   {name:"طاولة القهوة",mesh:coffee,approachAnchor:V(1.4,-.9),actions:[{label:"اشرب القهوة",kind:"coffee"}]},
   {name:"التلفاز",mesh:tv,approachAnchor:V(-2.65,-1.0),actions:[{label:"شاهد التلفاز",kind:"tv"}]},
   {name:"مكتبة الكتب",mesh:shelf,approachAnchor:V(3.8,-3.3),actions:[{label:"اقرأ كتاباً",kind:"read"}]},
