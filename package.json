@@ -1,0 +1,17 @@
+{
+  "name": "mi-love-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "MI couples life simulation Android wrapper",
+  "scripts": {
+    "android:prepare": "mkdir -p www && cp index.html simlife.js mi-home.js www/",
+    "android:sync": "npm run android:prepare && cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "6.2.1",
+    "@capacitor/core": "6.2.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "6.2.1"
+  }
+}
