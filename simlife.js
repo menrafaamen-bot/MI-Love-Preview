@@ -5,7 +5,7 @@ import { FBXLoader } from "three/addons/loaders/FBXLoader.js";
 import { retargetClip } from "three/addons/utils/SkeletonUtils.js";
 
 let host, scene, camera, renderer, raf, observer, ready=false, initializing=false, furnitureLoadPromise=Promise.resolve();
-let sim, selected="mano", target=null, moving=false, waypoints=[], pendingAction=null, yaw=0, zoom=10, cameraPitch=.397;
+let sim, selected="mano", target=null, moving=false, waypoints=[], pendingAction=null, yaw=-Math.PI/2, zoom=10, cameraPitch=.397;
 let needs={hunger:82,energy:76,hygiene:88,fun:72,social:80};
 let last=0, clock=new THREE.Clock(), objects=[], obstacles=[], rectObstacles=[], cameraBlockers=[], mixers=[], partner=null, activeAvatar=null, selectedObject=null;
 const ray=new THREE.Raycaster(), cameraRay=new THREE.Raycaster(), pointer=new THREE.Vector2();
