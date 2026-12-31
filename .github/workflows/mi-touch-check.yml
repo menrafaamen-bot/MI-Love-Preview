@@ -1,0 +1,97 @@
+name: MI touch controls and interaction validation
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install browser test dependencies
+        run: |
+          npm init -y
+          npm install --no-save playwright http-server
+          npx playwright install --with-deps chromium
+      - name: Validate JavaScript syntax
+        run: |
+          node --input-type=module --check < mi-home.js
+          node --input-type=module --check < simlife.js
+          node -e 'const fs=require("fs");const h=fs.readFileSync("index.html","utf8");const m=h.match(/<script type="module">([\s\S]*?)<\/script>/);if(!m)throw new Error("Inline module script missing");fs.writeFileSync("/tmp/mi-inline.mjs",m[1]);'
+          node --check /tmp/mi-inline.mjs
+      - name: Run mobile viewport interaction tests
+        run: |
+          mkdir -p artifacts
+          npx http-server . -p 4173 -c-1 > /tmp/mi-http.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill $SERVER_PID || true' EXIT
+          node <<'EOF'
+          const { chromium } = require('playwright');
+          const fs = require('fs');
+          (async()=>{
+            const browser=await chromium.launch({headless:true,args:['--use-gl=angle','--use-angle=swiftshader']});
+            const page=await browser.newPage({viewport:{width:412,height:915},deviceScaleFactor:1,isMobile:true,hasTouch:true});
+            const errors=[],failedRequests=[],badResponses=[];
+            page.on('requestfailed',r=>failedRequests.push({url:r.url(),failure:r.failure()?.errorText}));
+            page.on('response',r=>{if(r.status()>=400)badResponses.push({url:r.url(),status:r.status()});});
+            page.on('pageerror',e=>errors.push('PAGE: '+(e.stack||String(e))));
+            page.on('console',m=>{if(m.type()==='error')errors.push('CONSOLE: '+m.text());});
+            // The interaction test uses guest preview only. Stub Firebase so a CDN outage
+            // cannot prevent the app's module from initializing before the 3D tests.
+            const stubs = {
+              'firebase-app.js': 'export const initializeApp=()=>({});',
+              'firebase-auth.js': 'export const getAuth=()=>({});export const createUserWithEmailAndPassword=async()=>({});export const signInWithEmailAndPassword=async()=>({});export const onAuthStateChanged=(a,cb)=>{cb(null);return ()=>{};};export const signOut=async()=>{};',
+              'firebase-firestore.js': 'export const getFirestore=()=>({});export const doc=()=>({});export const setDoc=async()=>{};export const getDoc=async()=>({exists:()=>false,data:()=>({})});export const updateDoc=async()=>{};export const serverTimestamp=()=>null;export const Timestamp={fromMillis:(v)=>({toMillis:()=>v})};export const runTransaction=async()=>{};'
+            };
+            for (const [name,body] of Object.entries(stubs)) {
+              await page.route('https://www.gstatic.com/firebasejs/10.12.2/'+name,route=>route.fulfill({status:200,contentType:'application/javascript',body}));
+            }
+            await page.goto('http://127.0.0.1:4173/',{waitUntil:'domcontentloaded',timeout:30000});
+            await page.waitForTimeout(12000);
+            const moduleDiagnostic=await page.evaluate(()=>({title:document.title,readyState:document.readyState,previewMI:typeof window.previewMI,show:typeof window.show,resources:performance.getEntriesByType('resource').map(x=>({name:x.name,duration:Math.round(x.duration),size:x.transferSize})).slice(-60)}));
+            fs.writeFileSync('artifacts/mi-module-init-diagnostics.json',JSON.stringify({moduleDiagnostic,errors,failedRequests,badResponses},null,2));
+            if(moduleDiagnostic.previewMI!=='function'||moduleDiagnostic.show!=='function')throw new Error('MI module did not initialize: '+JSON.stringify({moduleDiagnostic,errors,failedRequests,badResponses}));
+            await page.evaluate(()=>{window.previewMI();window.show('world');});
+            await page.waitForSelector('#mi3d canvas',{state:'visible',timeout:60000});
+            await page.waitForFunction(()=>window.__miWallDiagnostics?.taggedWalls>0,{timeout:60000});
+            await page.waitForTimeout(12000);
+            const wallBefore=await page.evaluate(()=>window.__miWallDiagnostics);
+            if(!wallBefore||wallBefore.taggedWalls<1)throw new Error('No room wall meshes were registered for wall visibility control.');
+            const wallButton=page.locator('#miWallToggle');
+            await wallButton.click();
+            await page.waitForFunction(()=>window.__miWallDiagnostics?.hidden===true&&window.__miWallDiagnostics?.visibleWalls===0);
+            await wallButton.click();
+            await page.waitForFunction(()=>window.__miWallDiagnostics?.hidden===false&&window.__miWallDiagnostics?.visibleWalls>0);
+            const joystick=page.locator('#miJoystick');
+            const jr=await joystick.boundingBox();
+            if(!jr)throw new Error('On-screen joystick is not visible.');
+            const cx=jr.x+jr.width/2,cy=jr.y+jr.height/2;
+            await page.mouse.move(cx,cy);await page.mouse.down();await page.mouse.move(cx+25,cy-10,{steps:3});
+            await page.waitForFunction(()=>Math.abs(window.__miMovementDiagnostics?.x||0)>.25);
+            const movementActive=await page.evaluate(()=>window.__miMovementDiagnostics);
+            await page.mouse.up();
+            await page.waitForFunction(()=>Math.abs(window.__miMovementDiagnostics?.x||0)<.01&&Math.abs(window.__miMovementDiagnostics?.y||0)<.01);
+            const canvas=page.locator('#mi3d canvas'),cr=await canvas.boundingBox();
+            const camBefore=await page.evaluate(()=>window.__miCameraDiagnostics);
+            await page.mouse.move(cr.x+cr.width*.7,cr.y+cr.height*.55);
+            await page.mouse.down();await page.mouse.move(cr.x+cr.width*.7+45,cr.y+cr.height*.55-18,{steps:5});await page.mouse.up();
+            await page.waitForFunction((old)=>Math.abs(window.__miCameraDiagnostics.yaw-old.yaw)>.05,camBefore);
+            const camAfter=await page.evaluate(()=>window.__miCameraDiagnostics);
+            const result={wallBefore,wallAfter:await page.evaluate(()=>window.__miWallDiagnostics),movementActive,camBefore,camAfter,errors};
+            fs.writeFileSync('artifacts/mi-touch-test-results.json',JSON.stringify(result,null,2));
+            await page.screenshot({path:'artifacts/mi-touch-controls.png',fullPage:true});
+            if(errors.some(e=>e.startsWith('PAGE:')))throw new Error('Browser runtime errors: '+errors.filter(e=>e.startsWith('PAGE:')).join('\\n'));
+            await browser.close();
+          })().catch(e=>{console.error(e);process.exit(1)});
+          EOF
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mi-touch-validation
+          path: artifacts/
+          if-no-files-found: warn
+          retention-days: 7
