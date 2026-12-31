@@ -35,9 +35,9 @@ export function buildMIHome(scene){
  mesh(scene,"south entry lintel",3.8,.35,.22,M.trim,0,3.12,17.25);
  // Partitions with generous centered doorways.
  for(const z of [4.65,9.15,13.55]){
-  mesh(scene,"room partition left",4.35,3.05,.16,M.wall,-3.82,1.52,z);
-  mesh(scene,"room partition right",4.35,3.05,.16,M.wall,3.82,1.52,z);
-  mesh(scene,"room partition lintel",3.3,.22,.18,M.trim,0,3.08,z);
+  mesh(scene,"room partition left",4.35,1.2,.16,M.wall,-3.82,.6,z);
+  mesh(scene,"room partition right",4.35,1.2,.16,M.wall,3.82,.6,z);
+  mesh(scene,"room partition lintel",3.3,.12,.18,M.trim,0,1.26,z);
  }
  // Skirting boards and tall rear windows.
  for(const x of [-5.72,5.72])mesh(scene,"wall skirting",.08,.16,21.5,M.oakDark,x,.08,6);
