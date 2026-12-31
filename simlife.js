@@ -240,9 +240,15 @@ function resetProceduralSit(actor){
  if(kind==="sit"){
   const token=(actor.userData.miSitToken||0)+1;actor.userData.miSitToken=token;
   resetProceduralSit(actor);
-  // Use the authored chair sit-down + seated-idle animation first.
-  // Procedural joint rotations are only a fallback because this avatar's local
-  // bone axes do not guarantee a human seated pose.
+  // Prefer a local, immediate rig pose so sitting never depends on a remote FBX download.
+  // If the avatar rig lacks the required leg bones, fall back to the authored clip.
+  if(applyProceduralSit(actor)){
+   actor.userData.miPose="seated";
+   actor.updateMatrixWorld(true);
+   const b=new THREE.Box3().setFromObject(actor);
+   window.__miSitAnimationDiagnostic={clip:"procedural-local",root:actor.position.toArray(),bounds:{min:b.min.toArray(),max:b.max.toArray(),size:b.getSize(new THREE.Vector3()).toArray()},pose:"seated-procedural"};
+   return;
+  }
   try{
    const played=await playRocketboxClip(actor,"sitDown",{next:"sitIdle"});
    if(!played)throw new Error("MI sit animation unavailable: no playable animation mixer");
