@@ -20,6 +20,8 @@ function makeRoom(){
  const home=buildMIHome(scene);
  document.dispatchEvent(new CustomEvent("mi-sim-assets",{detail:{furniture:["living-room","kitchen","bedroom","bathroom","shower","toilet"]}}));
  objects=home.objects;
+ cameraBlockers=[];scene.traverse(node=>{if(node.isMesh&&node.userData?.miCameraBlocker)cameraBlockers.push(node);});
+ window.__miWallDiagnostics={taggedWalls:cameraBlockers.length};
  window.__miHomeDiagnostics={isolated:true,legacyFurniturePipeline:false,rooms:["living-room","kitchen","bedroom","bathroom"],interactiveObjects:objects.map(o=>o.name)};
  window.__miTestInteract=(name,kind)=>{selectedObject=objects.find(o=>o.name===name)||null;return interactMISimObject(kind);};
  obstacles=[];
