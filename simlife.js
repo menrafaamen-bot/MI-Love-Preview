@@ -7,8 +7,8 @@ import { retargetClip } from "three/addons/utils/SkeletonUtils.js";
 let host, scene, camera, renderer, raf, observer, ready=false, initializing=false, furnitureLoadPromise=Promise.resolve();
 let sim, selected="mano", target=null, moving=false, waypoints=[], pendingAction=null, yaw=0, zoom=10, cameraPitch=.397;
 let needs={hunger:82,energy:76,hygiene:88,fun:72,social:80};
-let last=0, clock=new THREE.Clock(), objects=[], obstacles=[], rectObstacles=[], mixers=[], partner=null, activeAvatar=null, selectedObject=null;
-const ray=new THREE.Raycaster(), pointer=new THREE.Vector2();
+let last=0, clock=new THREE.Clock(), objects=[], obstacles=[], rectObstacles=[], cameraBlockers=[], mixers=[], partner=null, activeAvatar=null, selectedObject=null;
+const ray=new THREE.Raycaster(), cameraRay=new THREE.Raycaster(), pointer=new THREE.Vector2();
 const rocketboxSourceCache=new Map();
 const vinishSourceCache=new Map();
 const vinishAnimationUrl="https://characters.vinish.dev/vd-humanoid/a5-sitting-lying.glb";
@@ -24,6 +24,7 @@ function makeRoom(){
  window.__miTestInteract=(name,kind)=>{selectedObject=objects.find(o=>o.name===name)||null;return interactMISimObject(kind);};
  obstacles=[];
  rectObstacles=home.rectObstacles;
+ cameraBlockers=home.cameraBlockers;
  furnitureLoadPromise=home.furnitureLoadPromise;
  makeAvatar();
 }
@@ -59,7 +60,24 @@ async function upgradeLifeCharacters(){
   document.dispatchEvent(new CustomEvent("mi-sim-assets",{detail:{characters:partner?2:1}}));
  }catch(e){console.warn("MI realistic avatar loading failed",e);document.dispatchEvent(new CustomEvent("mi-sim-assets",{detail:{characters:0,error:String(e?.message||e)}}));}
 }
-function updateCamera(){const actor=activeAvatar||sim;const focus=new THREE.Vector3(actor?.position.x??0,1.18,(actor?.position.z??0)+.45);const horizontal=Math.cos(cameraPitch)*zoom;const dir=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw));camera.position.set(focus.x+dir.x*horizontal,focus.y+Math.sin(cameraPitch)*zoom,focus.z+dir.z*horizontal);camera.lookAt(focus);camera.updateProjectionMatrix();}
+function updateCamera(){
+ const actor=activeAvatar||sim;
+ const focus=new THREE.Vector3(actor?.position.x??0,1.18,(actor?.position.z??0)+.45);
+ const horizontal=Math.cos(cameraPitch)*zoom;
+ const dir=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw));
+ const desired=new THREE.Vector3(focus.x+dir.x*horizontal,focus.y+Math.sin(cameraPitch)*zoom,focus.z+dir.z*horizontal);
+ const offset=desired.clone().sub(focus),distance=offset.length();
+ offset.normalize();
+ let safeDistance=distance;
+ if(cameraBlockers?.length){
+  cameraRay.set(focus,offset);
+  const hits=cameraRay.intersectObjects(cameraBlockers,true);
+  if(hits.length&&hits[0].distance<distance)safeDistance=Math.max(2.7,hits[0].distance-.7);
+ }
+ camera.position.copy(focus.addScaledVector(offset,safeDistance));
+ camera.lookAt(actor?.position.x??0,1.18,(actor?.position.z??0)+.45);
+ camera.updateProjectionMatrix();
+}
 function walkTo(p){
  const actor=activeAvatar||sim;if(!actor||!p)return;
  const destination=new THREE.Vector3(THREE.MathUtils.clamp(p.x,-5.55,5.55),0,THREE.MathUtils.clamp(p.z,-4.55,16.75));
