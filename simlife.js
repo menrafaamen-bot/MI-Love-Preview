@@ -430,7 +430,7 @@ export function findMIPath(start,destination){
  if(!found)return null;const cells=[];let k=key(g.x,g.z);while(k){const [x,z]=k.split(",").map(Number);cells.push(point(x,z));k=came.get(k);}cells.reverse();
  const turns=[cells[0]];for(let i=1;i<cells.length-1;i++){const a=cells[i-1],b=cells[i],c=cells[i+1];if(Math.sign(b.x-a.x)!==Math.sign(c.x-b.x)||Math.sign(b.z-a.z)!==Math.sign(c.z-b.z))turns.push(b);}turns.push(cells[cells.length-1]);return turns;
 }
-async function interactMISimObject(kind){
+export async function interactMISimObject(kind){
  const found=selectedObject,actor=activeAvatar||sim;
  if(!found||!found.mesh||!actor){if(kind==="sleep")window.__miSleepDiagnostic={stage:"early-return",objectFound:!!found,objectName:found?.name||null,meshFound:!!found?.mesh,actorFound:!!actor,objectNames:objects.map(o=>({name:o.name,mesh:!!o.mesh}))};return;}
  const bounds=new THREE.Box3().setFromObject(found.mesh),center=bounds.getCenter(new THREE.Vector3()),size=bounds.getSize(new THREE.Vector3());
