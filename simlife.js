@@ -442,7 +442,7 @@ async function interactMISimObject(kind){
   actor.userData.miSeatRotation=found.seatRotation??0;
   const destination=found.approachAnchor?.clone()||center.clone().add(new THREE.Vector3(0,0,1.1));
   const route=findMIPath(actor.position,destination);
-  if(route?.length)walkToSequence(route);else{pendingAction=null;document.dispatchEvent(new CustomEvent("mi-sim-path-blocked",{detail:{action:kind,object:found.name,reason:"no-safe-route"}}));}
+  if(route?.length){walkToSequence(route);if(!moving&&!actor.userData.miStandingUp&&!actor.userData.miActionPath?.length){pendingAction=null;interact(kind);}}else{pendingAction=null;document.dispatchEvent(new CustomEvent("mi-sim-path-blocked",{detail:{action:kind,object:found.name,reason:"no-safe-route"}}));}
   if(!moving&&!actor.userData.miStandingUp&&!actor.userData.miActionPath?.length){actor.position.copy(actor.userData.miSeatAnchor);actor.rotation.y=actor.userData.miSeatRotation??0;actor.userData.miSeatAnchor=null;actor.userData.miSeatRotation=undefined;pendingAction=null;interact(kind);}
   document.dispatchEvent(new CustomEvent("mi-sim-action-start",{detail:{object:found.name,kind}}));
   return;
