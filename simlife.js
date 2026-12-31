@@ -549,7 +549,7 @@ export async function interactMISimObject(kind){
    const sleepSpot=found.sleepAnchors?.[actorSlot]||new THREE.Vector3(center.x+(actorSlot?-.72:.72),0,center.z+Math.min(1.05,size.z*.28));
    actor.position.set(sleepSpot.x,bedTop+.24,sleepSpot.z);
    actor.rotation.set(-Math.PI/2,0,0);
-   yaw=Math.PI;updateCamera();
+   yaw=0;zoom=8.2;cameraPitch=.28;updateCamera();
    actor.updateMatrixWorld(true);
    window.__miSleepDiagnostic={stage:"placed",bedCenter:center.toArray(),bedSize:size.toArray(),bedBounds:{min:bounds.min.toArray(),max:bounds.max.toArray()},avatarPosition:actor.position.toArray(),avatarRotation:actor.rotation.toArray(),avatarPoseBefore:actor.userData.miPose||"standing"};
    target=null;moving=false;pendingAction=null;
