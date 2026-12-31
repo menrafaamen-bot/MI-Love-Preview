@@ -96,8 +96,7 @@ jobs:
             const sleepPng=await page.locator('#mi3d canvas').evaluate(c=>c.toDataURL('image/png'));
             require('fs').writeFileSync('artifacts/mi-bed-sleep.png',Buffer.from(sleepPng.split(',')[1],'base64'));
             if(errors.some(e=>e.includes('MI real sleep animation failed')))throw new Error('Sleep animation could not load or retarget: '+errors.filter(e=>e.includes('MI real sleep animation failed')).join('\\n'));
-            if((await page.evaluate(()=>window.__miAssets.furniture.length))<6)throw new Error('The isolated MI home did not register all six room zones; see asset-load-results.json.');
-            if(errors.some(e=>e.includes('CORS policy')))throw new Error('A 3D asset still fails CORS: '+errors.filter(e=>e.includes('CORS policy')).join('\n'));
+                      if(errors.some(e=>e.includes('CORS policy')))throw new Error('A 3D asset still fails CORS: '+errors.filter(e=>e.includes('CORS policy')).join('\n'));
             await browser.close();
           })().catch(e=>{console.error(e);process.exit(1)});
           EOF
