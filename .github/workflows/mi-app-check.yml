@@ -1,0 +1,56 @@
+name: MI couples app check
+on:
+  push:
+    branches: [mi-couples-app]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install browser test tools
+        run: |
+          npm init -y
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Validate inline JavaScript
+        run: |
+          node -e "const fs=require('fs');const h=fs.readFileSync('index.html','utf8');const scripts=[...h.matchAll(/<script>([\\s\\S]*?)<\\/script>/g)];if(!scripts.length)throw new Error('Inline script not found');scripts.forEach((m,i)=>fs.writeFileSync('/tmp/mi-'+i+'.js',m[1]));"
+          for f in /tmp/mi-*.js; do node --check "$f"; done
+      - name: Run mobile interaction smoke test
+        run: |
+          python3 -m http.server 4173 >/tmp/mi-server.log 2>&1 &
+          cat > smoke.cjs <<'EOF'
+          const {chromium}=require('playwright');
+          (async()=>{
+            const browser=await chromium.launch({headless:true});
+            const page=await browser.newPage({viewport:{width:390,height:844}});
+            const errors=[];
+            page.on('pageerror',e=>errors.push(String(e)));
+            await page.goto('http://127.0.0.1:4173',{waitUntil:'networkidle'});
+            await page.getByText('اكتشفا mi').waitFor();
+            for(const label of ['الألعاب','أسئلة بيننا','أفكار المواعيد','التحديات','ذكرياتنا','أحلامنا','رسائل الحب','كيف نشعر؟','مناسباتنا']){
+              if(await page.getByRole('button',{name:new RegExp(label)}).count()===0)throw new Error('Missing feature: '+label);
+            }
+            await page.getByRole('button',{name:/الألعاب/}).first().click();
+            await page.getByRole('button',{name:/ابدآ الجولة/}).first().click();
+            await page.getByRole('button',{name:/التالي/}).click();
+            await page.getByRole('button',{name:/الرئيسية/}).click();
+            await page.getByRole('button',{name:/ذكرياتنا/}).first().click();
+            await page.locator('#memTitle').fill('اختبار');
+            await page.locator('#memText').fill('ذكرى تجريبية');
+            await page.getByRole('button',{name:/حفظ الذكرى/}).click();
+            if(!(await page.getByText('ذكرى تجريبية').count()))throw new Error('Memory save flow failed');
+            await page.reload();
+            if(!(await page.getByText('ذكرى تجريبية').count()))throw new Error('Memory persistence failed');
+            if(errors.length)throw new Error(errors.join('\\n'));
+            await browser.close();
+          })().catch(e=>{console.error(e);process.exit(1)});
+          EOF
+          node smoke.cjs
