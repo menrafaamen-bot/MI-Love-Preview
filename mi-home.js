@@ -1,7 +1,7 @@
 import * as THREE from "three";
 
 const material=(color,roughness=.72,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
-function mesh(parent,name,w,h,d,mat,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.name=name;m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
+function mesh(parent,name,w,h,d,mat,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.name=name;m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;if(/wall|partition/i.test(name)&&!/skirting/i.test(name))m.userData.miCameraBlocker=true;parent.add(m);return m;}
 function group(parent,name,x=0,y=0,z=0){const g=new THREE.Group();g.name=name;g.position.set(x,y,z);parent.add(g);return g;}
 function cylinder(parent,name,rt,rb,h,mat,x,y,z){const m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,20),mat);m.name=name;m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
 function sphere(parent,name,r,mat,x,y,z,sx=1,sy=1,sz=1){const m=new THREE.Mesh(new THREE.SphereGeometry(r,20,14),mat);m.name=name;m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;parent.add(m);return m;}
@@ -154,6 +154,7 @@ export function buildMIHome(scene){
   {minX:3.75,maxX:4.65,minZ:15.45,maxZ:16.65} // toilet
  ];
  const rectObstacles=obstacles;
+ const cameraBlockers=[];scene.traverse(o=>{if(o.userData.miCameraBlocker)cameraBlockers.push(o);});
  const V=(x,z)=>new THREE.Vector3(x,0,z);
  const objects=[
   {name:"الأريكة",mesh:sofa,actions:[{label:"اجلس على الأريكة",kind:"sit"}],seatAnchor:V(-1.15,-2.0),approachAnchor:V(-3.4,-2.0),seatRotation:0},
@@ -172,5 +173,5 @@ export function buildMIHome(scene){
   {name:"نبات الزينة",mesh:pot,actions:[{label:"اسقِ النبتة",kind:"water"}]}
  ];
  for(const item of objects){if(item.mesh)item.mesh.userData.miInteractable=true;}
- return {objects,obstacles,rectObstacles,furnitureLoadPromise:Promise.resolve()};
+ return {objects,obstacles,rectObstacles,cameraBlockers,furnitureLoadPromise:Promise.resolve()};
 }
