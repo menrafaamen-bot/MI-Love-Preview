@@ -157,15 +157,15 @@ export function buildMIHome(scene){
  const cameraBlockers=[];scene.traverse(o=>{if(o.userData.miCameraBlocker)cameraBlockers.push(o);});
  const V=(x,z)=>new THREE.Vector3(x,0,z);
  const objects=[
-  {name:"الأريكة",mesh:sofa,actions:[{label:"اجلس على الأريكة",kind:"sit"}],seatAnchor:V(-1.15,-2.0),approachPath:[V(-2.5,1.1),V(-2.65,-.15)],approachAnchor:V(-2.65,-.15),seatRotation:0},
+  {name:"الأريكة",mesh:sofa,actions:[{label:"اجلس على الأريكة",kind:"sit"}],seatAnchors:[{position:V(-2.15,-1.98),rotation:0},{position:V(-.15,-1.98),rotation:0}],approachPath:[V(-2.5,1.1),V(-2.65,-.15)],approachAnchor:V(-2.65,-.15)},
   {name:"طاولة القهوة",mesh:coffee,approachAnchor:V(1.4,-.9),actions:[{label:"اشرب القهوة",kind:"coffee"}]},
   {name:"التلفاز",mesh:tv,approachAnchor:V(-2.65,-1.0),actions:[{label:"شاهد التلفاز",kind:"tv"}]},
   {name:"مكتبة الكتب",mesh:shelf,approachAnchor:V(3.8,-3.3),actions:[{label:"اقرأ كتاباً",kind:"read"}]},
   {name:"طاولة الطعام",mesh:dining,actions:[{label:"تناول الطعام",kind:"eat"}]},
-  {name:"كرسي الطعام",mesh:chairs[0],actions:[{label:"اجلس للطعام",kind:"sit"}],seatAnchor:V(2.2,3.05),approachAnchor:V(1.0,3.05),seatRotation:-Math.PI/2},
+  {name:"كرسي الطعام",mesh:dining,actions:[{label:"اجلس للطعام",kind:"sit"},{label:"تناول الطعام",kind:"eat"}],seatAnchors:[{position:V(2.4,3.05),rotation:-Math.PI/2},{position:V(5.1,3.05),rotation:Math.PI/2}],approachAnchor:V(1.0,3.05)},
   {name:"المطبخ",mesh:kitchen,approachAnchor:V(0,7.25),actions:[{label:"حضّر الطعام",kind:"cook"},{label:"تناول وجبة",kind:"eat"}]},
   {name:"الثلاجة",mesh:fridgeHit,approachAnchor:V(2.15,5.8),actions:[{label:"افتح الثلاجة",kind:"open"},{label:"خذ شيئاً للأكل",kind:"eat"}]},
-  {name:"السرير",mesh:bed,actions:[{label:"نم واسترح",kind:"sleep"},{label:"اجلس على السرير",kind:"sit"}],seatAnchor:V(-2.35,11.55),approachAnchor:V(0,9.55),seatRotation:0},
+  {name:"السرير",mesh:bed,actions:[{label:"نم واسترح",kind:"sleep"},{label:"اجلس على السرير",kind:"sit"}],sleepAnchors:[V(-3.12,11.55),V(-1.58,11.55)],seatAnchors:[{position:V(-3.12,11.55),rotation:0},{position:V(-1.58,11.55),rotation:0}],approachAnchor:V(0,9.55)},
   {name:"خزانة الملابس",mesh:wardrobe,approachAnchor:V(2.0,12.35),actions:[{label:"غيّر ملابسك",kind:"change"}]},
   {name:"الحمّام",mesh:vanity,approachAnchor:V(0,15.15),actions:[{label:"اغسل يديك",kind:"wash"}]},
   {name:"الدش",mesh:shower,approachAnchor:V(-1.5,15.95),actions:[{label:"استحم",kind:"shower"}]},
