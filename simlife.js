@@ -254,6 +254,32 @@ function applyProceduralSit(actor){
  console.info("MI procedural seated bones:",Object.keys(pose));
  return true;
 }
+function beginMIHandAction(actor,kind){
+ if(!actor)return false;
+ const bones={};
+ const aliases={arm:["rightarm","rightupperarm","bip01rupperarm"],forearm:["rightforearm","bip01rforearm"],hand:["righthand","bip01rhand"]};
+ actor.traverse(o=>{
+  if(!o.isBone)return;
+  const n=o.name.toLowerCase().replace(/[^a-z0-9]/g,"").replace(/^mixamorig/,"").replace(/^bip01/,"");
+  for(const [key,names] of Object.entries(aliases))if(!bones[key]&&names.some(v=>n===v.replace(/^bip01/,"")))bones[key]=o;
+ });
+ if(!bones.arm||!bones.forearm)return false;
+ actor.userData.miHandAction={kind,bones,saved:Object.fromEntries(Object.entries(bones).map(([k,b])=>[k,b.quaternion.clone()])),started:performance.now()};
+ actor.userData.miPose=kind==="eat"?"eating":"drinking";
+ return true;
+}
+function updateMIHandAction(actor,now){
+ const state=actor?.userData?.miHandAction;if(!state)return;
+ const t=(now-state.started)/1000,phase=(t%1.65)/1.65,lift=Math.sin(phase*Math.PI*2)*.5+.5,eat=state.kind==="eat";
+ state.bones.arm.quaternion.copy(state.saved.arm).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(eat?-.32-.34*lift:-.62-.48*lift,0,eat?-.18:-.12)));
+ state.bones.forearm.quaternion.copy(state.saved.forearm).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(eat?-.72-.34*lift:-1.02-.42*lift,0,.08)));
+ if(state.bones.hand)state.bones.hand.quaternion.copy(state.saved.hand).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-.18,0,0)));
+}
+function endMIHandAction(actor){
+ const state=actor?.userData?.miHandAction;if(!state)return;
+ for(const [key,bone] of Object.entries(state.bones))bone.quaternion.copy(state.saved[key]);
+ delete actor.userData.miHandAction;
+}
 function resetProceduralSit(actor){
  const pose=actor?.userData?.miProceduralSitPose;
  if(!pose)return;
@@ -266,6 +292,13 @@ function resetProceduralSit(actor){
  actor.userData.miPose="standing";
 }async function setAvatarPose(actor,kind){
  if(!actor)return;
+ endMIHandAction(actor);
+ if(kind==="eat"||kind==="coffee"){
+  if(beginMIHandAction(actor,kind))return;
+  actor.userData.miPose="standing";
+  console.warn("MI hand action bones unavailable:",kind);
+  return;
+ }
  if(kind==="sit"){
   const token=(actor.userData.miSitToken||0)+1;actor.userData.miSitToken=token;
   resetProceduralSit(actor);
@@ -401,7 +434,7 @@ export function initMISim(element){
  let pinch=0;renderer.domElement.addEventListener("touchstart",e=>{if(e.touches.length===2)pinch=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);},{passive:true});renderer.domElement.addEventListener("touchmove",e=>{if(e.touches.length===2){const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);zoom=THREE.MathUtils.clamp(zoom+(pinch-d)*.025,7,15);pinch=d;updateCamera();}},{passive:true});
  observer=new ResizeObserver(()=>{const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);});observer.observe(host);
  upgradeLifeCharacters();
- const render=()=>{raf=requestAnimationFrame(render);const dt=Math.min(clock.getDelta(),.05);for(const mixer of mixers)mixer.update(dt);if(moving&&target){const actor=activeAvatar||sim;const d=target.clone().sub(actor.position);d.y=0;if(d.length()<.16){moving=false;target=null;const nextWaypoint=actor.userData.miActionPath?.shift();if(nextWaypoint){target=nextWaypoint;moving=true;playLifeClip(actor,"Walk",.2);}else{actor.userData.miActionPath=null;playLifeClip(actor,"Idle",.22);if(pendingAction){const action=pendingAction;pendingAction=null;if(action==="sit"&&actor.userData.miSeatAnchor){actor.position.copy(actor.userData.miSeatAnchor);actor.rotation.y=actor.userData.miSeatRotation??-Math.PI/2;actor.userData.miSeatAnchor=null;actor.userData.miSeatRotation=undefined;}if(action==="sleep"&&actor.userData.miBedAnchor){const anchor=actor.userData.miBedAnchor;actor.position.set(anchor.x,anchor.y??0,anchor.z);actor.rotation.y=anchor.rotationY??0;actor.userData.miBedAnchor=null;}interact(action);}}}else{d.normalize();const speed=2.35;const next=actor.position.clone().addScaledVector(d,dt*speed);const radius=.34;const clear=(p)=>obstacles.every(o=>Math.hypot(p.x-o.x,p.z-o.z)>=o.r+radius)&&rectObstacles.every(o=>p.x<o.minX-radius||p.x>o.maxX+radius||p.z<o.minZ-radius||p.z>o.maxZ+radius);let resolved=next;if(!clear(next)){const slideX=actor.position.clone();slideX.x=next.x;const slideZ=actor.position.clone();slideZ.z=next.z;if(clear(slideX))resolved=slideX;else if(clear(slideZ))resolved=slideZ;else{moving=false;target=null;actor.userData.miActionPath=null;playLifeClip(actor,"Idle",.22);resolved=null;document.dispatchEvent(new CustomEvent("mi-sim-path-blocked",{detail:{action:pendingAction,position:actor.position.toArray()}}));}}if(resolved){actor.position.copy(resolved);actor.rotation.y=Math.atan2(d.x,d.z);}}}updateCamera();renderer.render(scene,camera);};
+ const render=()=>{raf=requestAnimationFrame(render);const dt=Math.min(clock.getDelta(),.05);for(const mixer of mixers)mixer.update(dt);const now=performance.now();updateMIHandAction(sim,now);updateMIHandAction(partner,now);if(moving&&target){const actor=activeAvatar||sim;const d=target.clone().sub(actor.position);d.y=0;if(d.length()<.16){moving=false;target=null;const nextWaypoint=actor.userData.miActionPath?.shift();if(nextWaypoint){target=nextWaypoint;moving=true;playLifeClip(actor,"Walk",.2);}else{actor.userData.miActionPath=null;playLifeClip(actor,"Idle",.22);if(pendingAction){const action=pendingAction;pendingAction=null;if(action==="sit"&&actor.userData.miSeatAnchor){actor.position.copy(actor.userData.miSeatAnchor);actor.rotation.y=actor.userData.miSeatRotation??-Math.PI/2;actor.userData.miSeatAnchor=null;actor.userData.miSeatRotation=undefined;}if(action==="sleep"&&actor.userData.miBedAnchor){const anchor=actor.userData.miBedAnchor;actor.position.set(anchor.x,anchor.y??0,anchor.z);actor.rotation.y=anchor.rotationY??0;actor.userData.miBedAnchor=null;}interact(action);}}}else{d.normalize();const speed=2.35;const next=actor.position.clone().addScaledVector(d,dt*speed);const radius=.34;const clear=(p)=>obstacles.every(o=>Math.hypot(p.x-o.x,p.z-o.z)>=o.r+radius)&&rectObstacles.every(o=>p.x<o.minX-radius||p.x>o.maxX+radius||p.z<o.minZ-radius||p.z>o.maxZ+radius);let resolved=next;if(!clear(next)){const slideX=actor.position.clone();slideX.x=next.x;const slideZ=actor.position.clone();slideZ.z=next.z;if(clear(slideX))resolved=slideX;else if(clear(slideZ))resolved=slideZ;else{moving=false;target=null;actor.userData.miActionPath=null;playLifeClip(actor,"Idle",.22);resolved=null;document.dispatchEvent(new CustomEvent("mi-sim-path-blocked",{detail:{action:pendingAction,position:actor.position.toArray()}}));}}if(resolved){actor.position.copy(resolved);actor.rotation.y=Math.atan2(d.x,d.z);}}}updateCamera();renderer.render(scene,camera);};
  furnitureLoadPromise.then(()=>{
   if(!renderer||!host)return;
   renderer.domElement.style.opacity="1";renderer.domElement.style.visibility="visible";
