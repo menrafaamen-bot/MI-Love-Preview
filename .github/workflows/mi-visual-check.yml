@@ -57,7 +57,12 @@ jobs:
             await page.waitForTimeout(18000);
             await page.evaluate(()=>document.querySelector('#mi3d').scrollIntoView({block:'center'}));
             require('fs').writeFileSync('artifacts/browser-errors.txt',errors.join('\n')||'No browser console/page errors captured.');
-            require('fs').writeFileSync('artifacts/asset-load-results.json',JSON.stringify(await page.evaluate(()=>window.__miAssets.furniture),null,2));
+            const assetState=await page.evaluate(()=>window.__miAssets);
+            const furnitureCount=assetState.furniture.reduce((n,item)=>n+(Array.isArray(item.furniture)?item.furniture.length:0),0);
+            require('fs').writeFileSync('artifacts/asset-load-results.json',JSON.stringify({characters:assetState.characters,furnitureCount,furnitureEvents:assetState.furniture},null,2));
+            await page.locator('#mi3d').screenshot({path:'artifacts/mi-home-initial.png'});
+            if(assetState.characters!==2)throw new Error('Expected two loaded MI characters; got '+assetState.characters);
+            if(furnitureCount<6)throw new Error('The isolated MI home did not register all six room zones; got '+furnitureCount+'.');
             
             for (const selector of ['.mi-game-pad button','.mi-game-top button']) {
               const controls=page.locator(selector);
