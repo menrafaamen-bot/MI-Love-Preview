@@ -18,13 +18,14 @@ Preserve the surprise for Iman: do not invite her to register or test until Mano
 ## Phase 1 — Account and pairing foundation
 - [x] Build the first 2D MI app shell without 3D world or home.
 - [x] Add Firebase email/password account creation and sign-in UI.
+- [x] Add password reset flow.
 - [x] Add one-time 12-character invite generation with a 24-hour expiry.
 - [x] Add atomic invite redemption and couple-document creation using a Firestore transaction.
 - [x] Keep invite generation private; no automatic invitation is sent.
 - [ ] Run browser tests against the current branch and verify Firebase Auth and Firestore rules against the live project.
 - [ ] Verify invite expiry, same-account rejection, duplicate redemption, and concurrent redemption with two controlled test accounts.
 - [ ] Prevent a user who is already paired from creating or joining another couple.
-- [ ] Add clear account recovery, password reset, and account deletion flows.
+- [ ] Add account deletion and explicit data-retention flows.
 
 ## Phase 2 — Shared cloud data
 - [ ] Deploy and test strict Firestore rules for couple-owned content.
@@ -35,11 +36,12 @@ Preserve the surprise for Iman: do not invite her to register or test until Mano
 - [ ] Optional image sharing through private Storage paths with size/type limits.
 
 ## Phase 3 — Games and activities
-- [x] Add four initial game packs and four question categories.
-- [x] Add date ideas, daily challenges, letters, mood check-ins, memories, calendar, wishlist, and random activity picker.
-- [ ] Expand each category with a large curated question/activity library.
+- [x] Add eight initial game packs: this-or-that, partner knowledge, truth-or-dare, compatibility, what-if, memory challenge, sentence completion, and scenario choices.
+- [x] Add four question categories with 22 questions each.
+- [x] Add 20 date ideas, 20 daily challenges, and 13 letter starters.
+- [x] Add local memories, wishlist, mood check-ins, calendar, and random activity picker.
 - [ ] Add interactive answer choices, turn-taking, scoring where appropriate, and replay.
-- [ ] Add riddles, word games, memory games, and cooperative challenges.
+- [ ] Add riddles, word games, memory games, and cooperative challenges with real interaction logic.
 - [ ] Synchronize game rounds between the two paired accounts.
 - [ ] Test reconnects, simultaneous actions, and duplicate taps.
 
@@ -60,9 +62,8 @@ Preserve the surprise for Iman: do not invite her to register or test until Mano
 - [ ] Iman is invited only after Mano confirms the surprise is ready.
 
 ## Current verified status
-- Initial 2D app shell and local activity modules are committed on `mi-couples-app`.
-- Firebase account and invite-pairing UI are committed on `mi-couples-app`.
+- Initial 2D app shell, expanded activity library, Firebase account UI, password recovery, and invite-pairing UI are committed on `mi-couples-app`.
 - Pairing writes use the existing invite/couples document shape and transaction pattern.
 - Local memories, wishlist, letters, moods, calendar, and game progress are not yet synchronized between phones.
-- Browser workflow exists, but a passing run for the latest commits has not yet been observed.
+- Browser workflow is running; latest result must pass before any feature is marked browser-verified.
 - No production deployment or Firestore rules deployment is claimed.
