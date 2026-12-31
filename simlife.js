@@ -456,7 +456,7 @@ export async function interactMISimObject(kind){
    if(actor.userData.miSeated)resetProceduralSit(actor);
    actor.userData.miSeated=false;
    actor.userData.miSleepRestore={position:actor.position.clone(),rotation:actor.rotation.clone()};
-   actor.position.set(center.x,bedTop,center.z+Math.min(1.05,size.z*.28));
+   actor.position.set(center.x,bedTop+.24,center.z+Math.min(1.05,size.z*.28));
    actor.rotation.set(-Math.PI/2,0,0);
    yaw=Math.PI;updateCamera();
    actor.updateMatrixWorld(true);
