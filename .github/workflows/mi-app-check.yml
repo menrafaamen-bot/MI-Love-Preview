@@ -61,6 +61,7 @@ jobs:
             await page.reload();
             await page.getByRole('button',{name:/ذكرياتنا/}).first().click();
             if(!(await page.getByText('ذكرى تجريبية').count()))throw new Error('Memory persistence failed');
+            await page.getByRole('button',{name:/الرئيسية/}).last().click();
             await page.getByRole('button',{name:/أحلامنا/}).first().click();
             await page.locator('#wishInput').fill('اختبار حلم مشترك');
             await page.getByRole('button',{name:/إضافة إلى القائمة/}).click();
