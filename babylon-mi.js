@@ -71,7 +71,7 @@ async function loadActor(file,name,x){
 function playAction(actor,pattern){const group=actor.groups.find(g=>new RegExp(pattern,"i").test(g.name));if(group){if(actor.currentAction===group&&group.isPlaying)return true;actor.groups.forEach(g=>{if(g!==group)g.stop()});group.start(true);actor.currentAction=group;return true}return false}
 async function init(){
  const a=await loadActor("daniel_formal.glb","Mano",-1),b=await loadActor("sophia_formal.glb","Eman",1);
- actors=[a,b];a.root.position.z=4;b.root.position.z=4.9;shadows.addShadowCaster(a.root);shadows.addShadowCaster(b.root);window.__miBabylon={engine,scene,camera,actors,interactables,get loadedRealCharacters(){return actors.filter(a=>!a.fallback).length},get meshCount(){return scene.meshes.length}};
+ actors=[a,b];a.root.position.z=4;b.root.position.z=4.9;a.root.getChildMeshes().forEach(m=>shadows.addShadowCaster(m));b.root.getChildMeshes().forEach(m=>shadows.addShadowCaster(m));window.__miBabylon={engine,scene,camera,actors,interactables,get loadedRealCharacters(){return actors.filter(a=>!a.fallback).length},get meshCount(){return scene.meshes.length}};
  actors.forEach(p=>playAction(p,"idle|stand"));
  camera.lockedTarget=a.root;
  document.getElementById("loading").style.display="none";
