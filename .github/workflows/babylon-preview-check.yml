@@ -48,7 +48,7 @@ jobs:
             await browser.close();
           })().catch(e=>{console.error(e);process.exit(1)});
           EOF
-          node /tmp/mi-babylon-check.cjs
+          NODE_PATH="$PWD/node_modules" node /tmp/mi-babylon-check.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
