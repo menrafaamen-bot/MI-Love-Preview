@@ -22,7 +22,7 @@ Preserve the surprise for Iman: do not invite her to register or test until Mano
 - [x] Add one-time 12-character invite generation with a 24-hour expiry.
 - [x] Add atomic invite redemption and couple-document creation using a Firestore transaction.
 - [x] Keep invite generation private; no automatic invitation is sent.
-- [ ] Run browser tests against the current branch and verify Firebase Auth and Firestore rules against the live project.
+- [x] Run JavaScript syntax validation and mobile browser interaction smoke tests on the current branch (GitHub Actions run 53058425174 passed). Firebase Auth and Firestore rules still require separate live-project verification.
 - [ ] Verify invite expiry, same-account rejection, duplicate redemption, and concurrent redemption with two controlled test accounts.
 - [ ] Prevent a user who is already paired from creating or joining another couple.
 - [ ] Add account deletion and explicit data-retention flows.
@@ -54,7 +54,7 @@ Preserve the surprise for Iman: do not invite her to register or test until Mano
 - [ ] Export and delete personal/shared data.
 
 ## Release checklist
-- [ ] Automated browser tests pass on mobile viewport.
+- [x] Automated browser tests pass on mobile viewport (GitHub Actions run 53058425174).
 - [ ] Two-account end-to-end tests pass on two Android phones.
 - [ ] Firestore rules reviewed and deployed intentionally.
 - [ ] No misleading local-only/synced labels.
@@ -65,5 +65,5 @@ Preserve the surprise for Iman: do not invite her to register or test until Mano
 - Initial 2D app shell, expanded activity library, Firebase account UI, password recovery, and invite-pairing UI are committed on `mi-couples-app`.
 - Pairing writes use the existing invite/couples document shape and transaction pattern.
 - Local memories, wishlist, letters, moods, calendar, and game progress are not yet synchronized between phones.
-- Browser workflow is running; latest result must pass before any feature is marked browser-verified.
+- JavaScript validation and mobile browser smoke test passed in GitHub Actions run 53058425174. This does not verify live Firebase account flows or two-phone synchronization.
 - No production deployment or Firestore rules deployment is claimed.
