@@ -68,10 +68,10 @@ async function loadActor(file,name,x){
   return {root,groups:result.animationGroups||[],name};
  }catch(e){console.warn("MI avatar load failed",file,e);return {root:makeFallback(name,x),groups:[],name}}
 }
-function playAction(actor,pattern){const group=actor.groups.find(g=>new RegExp(pattern,"i").test(g.name));if(group){actor.groups.forEach(g=>{if(g!==group)g.stop()});group.start(true);return true}return false}
+function playAction(actor,pattern){const group=actor.groups.find(g=>new RegExp(pattern,"i").test(g.name));if(group){if(actor.currentAction===group&&group.isPlaying)return true;actor.groups.forEach(g=>{if(g!==group)g.stop()});group.start(true);actor.currentAction=group;return true}return false}
 async function init(){
  const a=await loadActor("daniel_formal.glb","Mano",-1),b=await loadActor("sophia_formal.glb","Eman",1);
- actors=[a,b];a.root.position.z=4;b.root.position.z=4.9;shadows.addShadowCaster(a.root);shadows.addShadowCaster(b.root);
+ actors=[a,b];a.root.position.z=4;b.root.position.z=4.9;shadows.addShadowCaster(a.root);shadows.addShadowCaster(b.root);window.__miBabylon={engine,scene,camera,actors,interactables};
  actors.forEach(p=>playAction(p,"idle|stand"));
  camera.lockedTarget=a.root;
  document.getElementById("loading").style.display="none";
