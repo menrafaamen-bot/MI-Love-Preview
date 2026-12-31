@@ -441,6 +441,7 @@ export async function interactMISimObject(kind){
    actor.userData.miSleepRestore={position:actor.position.clone(),rotation:actor.rotation.clone()};
    actor.position.set(center.x,bedTop,center.z+Math.min(1.05,size.z*.28));
    actor.rotation.set(-Math.PI/2,0,0);
+   yaw=Math.PI;updateCamera();
    actor.updateMatrixWorld(true);
    window.__miSleepDiagnostic={stage:"placed",bedCenter:center.toArray(),bedSize:size.toArray(),bedBounds:{min:bounds.min.toArray(),max:bounds.max.toArray()},avatarPosition:actor.position.toArray(),avatarRotation:actor.rotation.toArray(),avatarPoseBefore:actor.userData.miPose||"standing"};
    target=null;moving=false;pendingAction=null;
