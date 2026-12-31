@@ -21,6 +21,7 @@ function makeRoom(){
  document.dispatchEvent(new CustomEvent("mi-sim-assets",{detail:{furniture:["living-room","kitchen","bedroom","bathroom","shower","toilet"]}}));
  objects=home.objects;
  window.__miHomeDiagnostics={isolated:true,legacyFurniturePipeline:false,rooms:["living-room","kitchen","bedroom","bathroom"],interactiveObjects:objects.map(o=>o.name)};
+ window.__miTestInteract=(name,kind)=>{selectedObject=objects.find(o=>o.name===name)||null;return interactMISimObject(kind);};
  obstacles=[];
  rectObstacles=home.rectObstacles;
  furnitureLoadPromise=home.furnitureLoadPromise;
