@@ -85,7 +85,6 @@ jobs:
             require('fs').writeFileSync('artifacts/browser-errors.txt',errors.join('\n')||'No browser console/page errors captured.');
             require('fs').writeFileSync('artifacts/sit-action-result.json',JSON.stringify(actionResult,null,2));
             require('fs').writeFileSync('artifacts/sit-rig-diagnostic.json',JSON.stringify(await page.evaluate(()=>window.__miSitDiagnostic||null),null,2));
-            require('fs').writeFileSync('artifacts/asset-load-results.json',JSON.stringify(await page.evaluate(()=>window.__miAssets.furniture),null,2));
             const afterPng=await page.locator('#mi3d canvas').evaluate(c=>c.toDataURL('image/png'));
             require('fs').writeFileSync('artifacts/mi-sofa-after-sit.png',Buffer.from(afterPng.split(',')[1],'base64'));
             if(actionResult?.pose!=='seated')throw new Error('Sit action did not reach seated pose: '+JSON.stringify(actionResult));
