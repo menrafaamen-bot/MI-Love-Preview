@@ -41,8 +41,18 @@ jobs:
             const errors=[];
             page.on('pageerror',e=>errors.push('PAGE: '+(e.stack||String(e))));
             page.on('console',m=>{if(m.type()==='error')errors.push('CONSOLE: '+m.text());});
+            // The interaction test uses guest preview only. Stub Firebase so a CDN outage
+            // cannot prevent the app's module from initializing before the 3D tests.
+            const stubs = {
+              'firebase-app.js': 'export const initializeApp=()=>({});',
+              'firebase-auth.js': 'export const getAuth=()=>({});export const createUserWithEmailAndPassword=async()=>({});export const signInWithEmailAndPassword=async()=>({});export const onAuthStateChanged=(a,cb)=>{cb(null);return ()=>{};};export const signOut=async()=>{};',
+              'firebase-firestore.js': 'export const getFirestore=()=>({});export const doc=()=>({});export const setDoc=async()=>{};export const getDoc=async()=>({exists:()=>false,data:()=>({})});export const updateDoc=async()=>{};export const serverTimestamp=()=>null;export const Timestamp={fromMillis:(v)=>({toMillis:()=>v})};export const runTransaction=async()=>{};'
+            };
+            for (const [name,body] of Object.entries(stubs)) {
+              await page.route('https://www.gstatic.com/firebasejs/10.12.2/'+name,route=>route.fulfill({status:200,contentType:'application/javascript',body}));
+            }
             await page.goto('http://127.0.0.1:4173/',{waitUntil:'domcontentloaded',timeout:30000});
-            await page.waitForFunction(()=>typeof window.previewMI==='function'&&typeof window.show==='function',{timeout:30000});
+            await page.waitForFunction(()=>typeof window.previewMI==='function'&&typeof window.show==='function',{timeout:30000}).catch(async e=>{throw new Error('MI module did not initialize. Browser errors: '+JSON.stringify(errors)+'; HTML title: '+await page.title());});
             await page.evaluate(()=>{window.previewMI();window.show('world');});
             await page.waitForSelector('#mi3d canvas',{state:'visible',timeout:60000});
             await page.waitForFunction(()=>window.__miWallDiagnostics?.taggedWalls>0,{timeout:60000});
