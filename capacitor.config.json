@@ -1,0 +1,8 @@
+{
+  "appId": "com.milove.app",
+  "appName": "MI",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false
+  }
+}
