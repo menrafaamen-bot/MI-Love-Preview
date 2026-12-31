@@ -437,14 +437,16 @@ export async function interactMISimObject(kind){
  pendingAction=kind;
  actor.userData.miSeatAnchor=null;
  actor.userData.miSeatRotation=undefined;
- if(kind==="sit"&&found.seatAnchor){
+ if((kind==="sit"||kind==="eat")&&found.seatAnchors?.length){
   // Seating is a direct, deterministic placement: pathfinding around chairs previously
   // left pendingAction unresolved on mobile and could time out without ever posing.
   pendingAction=null;moving=false;target=null;actor.userData.miActionPath=null;
   actor.userData.miSeatAnchor=null;actor.userData.miSeatRotation=undefined;
   if(actor.userData.miSeated)resetProceduralSit(actor);
-  actor.position.copy(found.seatAnchor);
-  actor.rotation.y=found.seatRotation??0;
+  const actorSlot=(actor===partner||actor?.name==="Eman")?1:0;
+  const seat=found.seatAnchors[Math.min(actorSlot,found.seatAnchors.length-1)];
+  actor.position.copy(seat.position);
+  actor.rotation.y=seat.rotation??0;
   actor.updateMatrixWorld(true);
   await interact(kind);
   document.dispatchEvent(new CustomEvent("mi-sim-action-start",{detail:{object:found.name,kind,pose:actor.userData.miPose||"standing"}}));
@@ -456,7 +458,9 @@ export async function interactMISimObject(kind){
    if(actor.userData.miSeated)resetProceduralSit(actor);
    actor.userData.miSeated=false;
    actor.userData.miSleepRestore={position:actor.position.clone(),rotation:actor.rotation.clone()};
-   actor.position.set(center.x,bedTop+.24,center.z+Math.min(1.05,size.z*.28));
+   const actorSlot=(actor===partner||actor?.name==="Eman")?1:0;
+   const sleepSpot=found.sleepAnchors?.[actorSlot]||new THREE.Vector3(center.x+(actorSlot?-.72:.72),0,center.z+Math.min(1.05,size.z*.28));
+   actor.position.set(sleepSpot.x,bedTop+.24,sleepSpot.z);
    actor.rotation.set(-Math.PI/2,0,0);
    yaw=Math.PI;updateCamera();
    actor.updateMatrixWorld(true);
