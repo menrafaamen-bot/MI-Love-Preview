@@ -417,7 +417,20 @@ export function initMISim(element){
 }
 export function moveMISim(dx,dz){const actor=activeAvatar||sim;if(!actor)return;walkTo(actor.position.clone().add(new THREE.Vector3(dx,0,dz).multiplyScalar(1.8)));}
 export function doMISimAction(kind){if(kind==="sleep"){selectedObject=objects.find(o=>o.name==="السرير")||null;if(kind==="sleep")window.__miSleepDiagnostic={stage:"dispatch",kind,objectFound:!!selectedObject,objectName:selectedObject?.name||null,meshFound:!!selectedObject?.mesh,actorFound:!!(activeAvatar||sim),objectNames:objects.map(o=>({name:o.name,mesh:!!o.mesh}))};if(selectedObject){interactMISimObject(kind);return;}}interact(kind);}
-export async function interactMISimObject(kind){
+export function findMIPath(start,destination){
+ const step=.55,minX=-5.5,minZ=-4.5,maxX=5.5,maxZ=16.5,radius=.37;
+ const nxMax=Math.ceil((maxX-minX)/step)+1,nzMax=Math.ceil((maxZ-minZ)/step)+1;
+ const point=(x,z)=>new THREE.Vector3(minX+x*step,0,minZ+z*step),key=(x,z)=>x+","+z;
+ const free=p=>p.x>=minX&&p.x<=maxX&&p.z>=minZ&&p.z<=maxZ&&obstacles.every(o=>Math.hypot(p.x-o.x,p.z-o.z)>=o.r+radius)&&rectObstacles.every(o=>p.x<o.minX-radius||p.x>o.maxX+radius||p.z<o.minZ-radius||p.z>o.maxZ+radius);
+ const cell=p=>({x:THREE.MathUtils.clamp(Math.round((p.x-minX)/step),0,nxMax-1),z:THREE.MathUtils.clamp(Math.round((p.z-minZ)/step),0,nzMax-1)});
+ const nearest=c=>{if(free(point(c.x,c.z)))return c;for(let r=1;r<=7;r++)for(let dz=-r;dz<=r;dz++)for(let dx=-r;dx<=r;dx++){if(Math.max(Math.abs(dx),Math.abs(dz))!==r)continue;const q={x:c.x+dx,z:c.z+dz};if(q.x>=0&&q.x<nxMax&&q.z>=0&&q.z<nzMax&&free(point(q.x,q.z)))return q;}return null;};
+ const s=nearest(cell(start)),g=nearest(cell(destination));if(!s||!g)return null;
+ const queue=[s],came=new Map([[key(s.x,s.z),null]]),dirs=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];let found=false;
+ for(let head=0;head<queue.length;head++){const c=queue[head];if(c.x===g.x&&c.z===g.z){found=true;break;}for(const [dx,dz] of dirs){const x=c.x+dx,z=c.z+dz,k=key(x,z);if(x<0||x>=nxMax||z<0||z>=nzMax||came.has(k)||!free(point(x,z)))continue;if(dx&&dz&&(!free(point(c.x+dx,c.z))||!free(point(c.x,c.z+dz))))continue;came.set(k,key(c.x,c.z));queue.push({x,z});}}
+ if(!found)return null;const cells=[];let k=key(g.x,g.z);while(k){const [x,z]=k.split(",").map(Number);cells.push(point(x,z));k=came.get(k);}cells.reverse();
+ const turns=[cells[0]];for(let i=1;i<cells.length-1;i++){const a=cells[i-1],b=cells[i],c=cells[i+1];if(Math.sign(b.x-a.x)!==Math.sign(c.x-b.x)||Math.sign(b.z-a.z)!==Math.sign(c.z-b.z))turns.push(b);}turns.push(cells[cells.length-1]);return turns;
+}
+async function interactMISimObject(kind){
  const found=selectedObject,actor=activeAvatar||sim;
  if(!found||!found.mesh||!actor){if(kind==="sleep")window.__miSleepDiagnostic={stage:"early-return",objectFound:!!found,objectName:found?.name||null,meshFound:!!found?.mesh,actorFound:!!actor,objectNames:objects.map(o=>({name:o.name,mesh:!!o.mesh}))};return;}
  const bounds=new THREE.Box3().setFromObject(found.mesh),center=bounds.getCenter(new THREE.Vector3()),size=bounds.getSize(new THREE.Vector3());
@@ -427,8 +440,9 @@ export async function interactMISimObject(kind){
  if(kind==="sit"&&found.seatAnchor){
   actor.userData.miSeatAnchor=found.seatAnchor.clone();
   actor.userData.miSeatRotation=found.seatRotation??0;
-  const route=[...(found.approachPath||[]),found.approachAnchor?.clone()||center.clone().add(new THREE.Vector3(0,0,1.1))];
-  walkToSequence(route);
+  const destination=found.approachAnchor?.clone()||center.clone().add(new THREE.Vector3(0,0,1.1));
+  const route=findMIPath(actor.position,destination);
+  if(route?.length)walkToSequence(route);else{pendingAction=null;document.dispatchEvent(new CustomEvent("mi-sim-path-blocked",{detail:{action:kind,object:found.name,reason:"no-safe-route"}}));}
   if(!moving&&!actor.userData.miStandingUp&&!actor.userData.miActionPath?.length){actor.position.copy(actor.userData.miSeatAnchor);actor.rotation.y=actor.userData.miSeatRotation??0;actor.userData.miSeatAnchor=null;actor.userData.miSeatRotation=undefined;pendingAction=null;interact(kind);}
   document.dispatchEvent(new CustomEvent("mi-sim-action-start",{detail:{object:found.name,kind}}));
   return;
@@ -451,8 +465,9 @@ export async function interactMISimObject(kind){
    return;
   }
   const away=actor.position.clone().sub(center);away.y=0;if(away.lengthSq()<.01)away.set(0,0,1);away.normalize();
-  walkTo(found.approachAnchor?.clone()||center.addScaledVector(away,Math.max(size.x,size.z)*.5+.85));
-  if(!moving){pendingAction=null;interact(kind);}
+  const destination=found.approachAnchor?.clone()||center.addScaledVector(away,Math.max(size.x,size.z)*.5+.85);
+  const route=findMIPath(actor.position,destination);
+  if(route?.length)walkToSequence(route);else{pendingAction=null;document.dispatchEvent(new CustomEvent("mi-sim-path-blocked",{detail:{action:kind,object:found.name,reason:"no-safe-route"}}));}
  document.dispatchEvent(new CustomEvent("mi-sim-action-start",{detail:{object:found.name,kind}}));
 }
 export function selectMISim(id){selected=id;document.dispatchEvent(new CustomEvent("mi-sim-select",{detail:{id}}));}
