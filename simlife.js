@@ -63,6 +63,7 @@ async function upgradeLifeCharacters(){
  }catch(e){console.warn("MI realistic avatar loading failed",e);document.dispatchEvent(new CustomEvent("mi-sim-assets",{detail:{characters:0,error:String(e?.message||e)}}));}
 }
 function updateCamera(){
+ window.__miCameraDiagnostics={yaw,cameraPitch,zoom};
  const actor=activeAvatar||sim;
  const focus=new THREE.Vector3(actor?.position.x??0,1.18,(actor?.position.z??0)+.45);
  const horizontal=Math.cos(cameraPitch)*zoom;
@@ -476,5 +477,5 @@ export function pauseMISimRender(){if(raf){cancelAnimationFrame(raf);raf=0;}}
 export function disposeMISim(){pauseMISimRender();observer?.disconnect();renderer?.dispose();ready=false;}
 
 export function rotateMISim(delta){yaw+=delta*.32;updateCamera();}
-export function setMISimMoveInput(x,y){joystick={x:THREE.MathUtils.clamp(Number(x)||0,-1,1),y:THREE.MathUtils.clamp(Number(y)||0,-1,1)};if(Math.hypot(joystick.x,joystick.y)>.08){moving=false;target=null;pendingAction=null;}}
-export function toggleMIWalls(){wallsHidden=!wallsHidden;for(const wall of cameraBlockers)wall.visible=!wallsHidden;return wallsHidden;}
+export function setMISimMoveInput(x,y){joystick={x:THREE.MathUtils.clamp(Number(x)||0,-1,1),y:THREE.MathUtils.clamp(Number(y)||0,-1,1)};window.__miMovementDiagnostics={...joystick};if(Math.hypot(joystick.x,joystick.y)>.08){moving=false;target=null;pendingAction=null;}}
+export function toggleMIWalls(){wallsHidden=!wallsHidden;for(const wall of cameraBlockers)wall.visible=!wallsHidden;window.__miWallDiagnostics={taggedWalls:cameraBlockers.length,visibleWalls:cameraBlockers.filter(w=>w.visible).length,hidden:wallsHidden};return wallsHidden;}
