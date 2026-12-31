@@ -264,7 +264,17 @@ function beginMIHandAction(actor,kind){
   for(const [key,names] of Object.entries(aliases))if(!bones[key]&&names.some(v=>n===v.replace(/^bip01/,"")))bones[key]=o;
  });
  if(!bones.arm||!bones.forearm)return false;
- actor.userData.miHandAction={kind,bones,saved:Object.fromEntries(Object.entries(bones).map(([k,b])=>[k,b.quaternion.clone()])),started:performance.now()};
+ let prop=null;
+ if(kind==="coffee"&&bones.hand){
+  prop=new THREE.Group();prop.name="MI cup held in hand";
+  const cupMat=new THREE.MeshStandardMaterial({color:"#eee7db",roughness:.28});
+  const coffeeMat=new THREE.MeshStandardMaterial({color:"#49362b",roughness:.3});
+  const body=new THREE.Mesh(new THREE.CylinderGeometry(.052,.045,.12,18),cupMat);body.position.y=.055;prop.add(body);
+  const liquid=new THREE.Mesh(new THREE.CircleGeometry(.044,18),coffeeMat);liquid.rotation.x=-Math.PI/2;liquid.position.y=.116;prop.add(liquid);
+  const handle=new THREE.Mesh(new THREE.TorusGeometry(.035,.009,8,16),cupMat);handle.position.set(.05,.06,0);prop.add(handle);
+  prop.position.set(0,.015,.055);prop.rotation.set(0,0,0);prop.scale.setScalar(.9);bones.hand.add(prop);
+ }
+ actor.userData.miHandAction={kind,bones,prop,saved:Object.fromEntries(Object.entries(bones).map(([k,b])=>[k,b.quaternion.clone()])),started:performance.now()};
  actor.userData.miPose=kind==="eat"?"eating":"drinking";
  return true;
 }
@@ -278,6 +288,7 @@ function updateMIHandAction(actor,now){
 function endMIHandAction(actor){
  const state=actor?.userData?.miHandAction;if(!state)return;
  for(const [key,bone] of Object.entries(state.bones))bone.quaternion.copy(state.saved[key]);
+ if(state.prop?.parent)state.prop.parent.remove(state.prop);
  delete actor.userData.miHandAction;
 }
 function resetProceduralSit(actor){
