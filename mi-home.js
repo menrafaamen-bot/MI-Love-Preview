@@ -59,6 +59,9 @@ export function buildMIHome(scene){
  mesh(coffee,"coffee tabletop",1.75,.13,.92,M.oakLight,0,.58,0);
  for(const x of [-.72,.72])for(const z of [-.34,.34])mesh(coffee,"coffee table leg",.08,.55,.08,M.oakDark,x,.28,z);
  cylinder(coffee,"ceramic vase",.14,.19,.35,M.cream,.48,.82,-.12);
+ cylinder(coffee,"MI coffee cup",.105,.09,.2,M.cream,-.48,.75,-.12);
+ cylinder(coffee,"MI coffee surface",.083,.083,.012,material("#49362b"),-.48,.858,-.12);
+ const cupHandle=new THREE.Mesh(new THREE.TorusGeometry(.065,.018,8,18),M.cream);cupHandle.name="MI coffee cup handle";cupHandle.position.set(-.365,.76,-.12);cupHandle.rotation.y=Math.PI/2;coffee.add(cupHandle);
  // Media console and television.
  const tv=group(scene,"MI new television",-4.55,0,-1.05);
  mesh(tv,"media console",2.45,.5,.55,M.oakDark,0,.27,0);
@@ -73,6 +76,8 @@ export function buildMIHome(scene){
  // A dining nook at the transition to the kitchen.
  const dining=group(scene,"MI dining table",3.75,0,3.05);
  mesh(dining,"dining tabletop",2.05,.13,1.25,M.oakDark,0,.83,0);
+ cylinder(dining,"MI dinner plate",.34,.34,.045,M.ceramic,-.48,.925,-.08);
+ sphere(dining,"MI plated meal",.19,M.oakLight,-.48,.99,-.08,1,.38,.78);
  for(const x of [-.82,.82])for(const z of [-.43,.43])mesh(dining,"dining table leg",.09,.78,.09,M.oak,x,.4,z);
  const chairs=[];
  for(const [x,z,rot] of [[-1.35,0,Math.PI/2],[1.35,0,-Math.PI/2],[0,1.0,Math.PI],[0,-1.0,0]]){
@@ -161,8 +166,7 @@ export function buildMIHome(scene){
   {name:"طاولة القهوة",mesh:coffee,approachAnchor:V(1.4,-.9),actions:[{label:"اشرب القهوة",kind:"coffee"}]},
   {name:"التلفاز",mesh:tv,approachAnchor:V(-2.65,-1.0),actions:[{label:"شاهد التلفاز",kind:"tv"}]},
   {name:"مكتبة الكتب",mesh:shelf,approachAnchor:V(3.8,-3.3),actions:[{label:"اقرأ كتاباً",kind:"read"}]},
-  {name:"طاولة الطعام",mesh:dining,actions:[{label:"تناول الطعام",kind:"eat"}]},
-  {name:"كرسي الطعام",mesh:dining,actions:[{label:"اجلس للطعام",kind:"sit"},{label:"تناول الطعام",kind:"eat"}],seatAnchors:[{position:V(2.4,3.05),rotation:-Math.PI/2},{position:V(5.1,3.05),rotation:Math.PI/2}],approachAnchor:V(1.0,3.05)},
+  {name:"طاولة الطعام",mesh:dining,actions:[{label:"اجلس وتناول الطعام",kind:"eat"},{label:"اجلس للطعام",kind:"sit"}],seatAnchors:[{position:V(2.4,3.05),rotation:-Math.PI/2},{position:V(5.1,3.05),rotation:Math.PI/2}],approachAnchor:V(1.0,3.05)},
   {name:"المطبخ",mesh:kitchen,approachAnchor:V(0,7.25),actions:[{label:"حضّر الطعام",kind:"cook"},{label:"تناول وجبة",kind:"eat"}]},
   {name:"الثلاجة",mesh:fridgeHit,approachAnchor:V(2.15,5.8),actions:[{label:"افتح الثلاجة",kind:"open"},{label:"خذ شيئاً للأكل",kind:"eat"}]},
   {name:"السرير",mesh:bed,actions:[{label:"نم واسترح",kind:"sleep"},{label:"اجلس على السرير",kind:"sit"}],sleepAnchors:[V(-3.12,11.55),V(-1.58,11.55)],seatAnchors:[{position:V(-3.12,11.55),rotation:0},{position:V(-1.58,11.55),rotation:0}],approachAnchor:V(0,9.55)},
