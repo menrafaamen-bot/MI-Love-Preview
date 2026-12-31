@@ -40,7 +40,7 @@ jobs:
             await page.goto('https://menrafaamen-bot.github.io/MI-Love-Preview/?visual-check='+Date.now(),{waitUntil:'domcontentloaded',timeout:90000});
             await page.waitForFunction(()=>typeof window.previewMI==='function'&&typeof window.show==='function',{timeout:30000}).catch(()=>{throw new Error('MI entry script did not initialize: '+errors.join(' | '));});
             const expected='mi-collision-bounds-20261230aa';
-            const expectedBundle='mi-new-home-isolated-20261231f';
+            const expectedBundle='mi-new-home-isolated-20261231g';
             let latest=false;
             for(let i=0;i<18;i++){
               latest=await page.locator('.mi-game-screen[data-mi-layout="'+expected+'"] .mi-game-pad button').count().then(async n=>n>0&&(await page.content()).includes(expectedBundle)).catch(()=>false);
