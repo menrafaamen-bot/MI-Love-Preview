@@ -59,6 +59,7 @@ jobs:
             await page.getByRole('button',{name:/حفظ الذكرى/}).click();
             if(!(await page.getByText('ذكرى تجريبية').count()))throw new Error('Memory save flow failed');
             await page.reload();
+            await page.getByRole('button',{name:/ذكرياتنا/}).first().click();
             if(!(await page.getByText('ذكرى تجريبية').count()))throw new Error('Memory persistence failed');
             await page.getByRole('button',{name:/أحلامنا/}).first().click();
             await page.locator('#wishInput').fill('اختبار حلم مشترك');
