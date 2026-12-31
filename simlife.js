@@ -285,6 +285,37 @@ function updateMIHandAction(actor,now){
  state.bones.forearm.quaternion.copy(state.saved.forearm).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(eat?-.72-.34*lift:-1.02-.42*lift,0,.08)));
  if(state.bones.hand)state.bones.hand.quaternion.copy(state.saved.hand).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-.18,0,0)));
 }
+function beginMIHygieneAction(actor,kind){
+ if(!actor)return false;
+ const aliases={leftarm:["leftarm","leftupperarm","bip01lupperarm"],rightarm:["rightarm","rightupperarm","bip01rupperarm"],leftforearm:["leftforearm","bip01lforearm"],rightforearm:["rightforearm","bip01rforearm"]};
+ const bones={};
+ actor.traverse(o=>{if(!o.isBone)return;const n=o.name.toLowerCase().replace(/[^a-z0-9]/g,"").replace(/^mixamorig/,"").replace(/^bip01/,"");for(const [k,names] of Object.entries(aliases))if(!bones[k]&&names.some(v=>n===v.replace(/^bip01/,"")))bones[k]=o;});
+ if(!bones.leftarm||!bones.rightarm||!bones.leftforearm||!bones.rightforearm)return false;
+ actor.userData.miHygieneAction={kind,bones,saved:Object.fromEntries(Object.entries(bones).map(([k,b])=>[k,b.quaternion.clone()])),started:performance.now()};
+ actor.userData.miPose=kind==="shower"?"showering":"using-toilet";return true;
+}
+function updateMIHygieneAction(actor,now){
+ const s=actor?.userData?.miHygieneAction;if(!s)return;
+ const t=(now-s.started)/1000,b=s.bones;
+ if(s.kind==="shower"){
+  const rub=Math.sin(t*5)*.22;
+  b.leftarm.quaternion.copy(s.saved.leftarm).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-.72+rub,0,.52)));
+  b.rightarm.quaternion.copy(s.saved.rightarm).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-.72-rub,0,-.52)));
+  b.leftforearm.quaternion.copy(s.saved.leftforearm).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-1.0,0,.12)));
+  b.rightforearm.quaternion.copy(s.saved.rightforearm).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-1.0,0,-.12)));
+ }else{
+  const sway=Math.sin(t*2.2)*.035;
+  b.leftarm.quaternion.copy(s.saved.leftarm).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-.12+sway,0,.16)));
+  b.rightarm.quaternion.copy(s.saved.rightarm).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-.12-sway,0,-.16)));
+  b.leftforearm.quaternion.copy(s.saved.leftforearm).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-.3,0,.08)));
+  b.rightforearm.quaternion.copy(s.saved.rightforearm).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-.3,0,-.08)));
+ }
+}
+function endMIHygieneAction(actor){
+ const s=actor?.userData?.miHygieneAction;if(!s)return;
+ for(const [k,b] of Object.entries(s.bones))b.quaternion.copy(s.saved[k]);
+ delete actor.userData.miHygieneAction;
+}
 function endMIHandAction(actor){
  const state=actor?.userData?.miHandAction;if(!state)return;
  for(const [key,bone] of Object.entries(state.bones))bone.quaternion.copy(state.saved[key]);
@@ -304,6 +335,7 @@ function resetProceduralSit(actor){
 }async function setAvatarPose(actor,kind){
  if(!actor)return;
  endMIHandAction(actor);
+ endMIHygieneAction(actor);
  if(kind==="eat"||kind==="coffee"){
   if(kind==="eat")applyProceduralSit(actor);
   if(beginMIHandAction(actor,kind))return;
@@ -340,6 +372,16 @@ function resetProceduralSit(actor){
    playLifeClip(actor,"Idle",.2);
   }
   return;
+ }
+ if(kind==="toilet"){
+  if(!actor.userData.miSeated&&!applyProceduralSit(actor)){actor.userData.miPose="standing";console.warn("MI toilet pose unavailable: required leg bones missing");return;}
+  if(beginMIHygieneAction(actor,"toilet")){actor.userData.miPose="using-toilet";return;}
+  actor.userData.miPose="seated";return;
+ }
+ if(kind==="shower"){
+  actor.userData.miMixer?.stopAllAction();
+  if(beginMIHygieneAction(actor,"shower")){actor.userData.miPose="showering";return;}
+  actor.userData.miPose="standing";console.warn("MI shower pose unavailable: required arm bones missing");return;
  }
  if(kind==="sleep"){
   const token=(actor.userData.miSleepToken||0)+1;actor.userData.miSleepToken=token;
@@ -446,7 +488,7 @@ export function initMISim(element){
  let pinch=0;renderer.domElement.addEventListener("touchstart",e=>{if(e.touches.length===2)pinch=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);},{passive:true});renderer.domElement.addEventListener("touchmove",e=>{if(e.touches.length===2){const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);zoom=THREE.MathUtils.clamp(zoom+(pinch-d)*.025,7,15);pinch=d;updateCamera();}},{passive:true});
  observer=new ResizeObserver(()=>{const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);});observer.observe(host);
  upgradeLifeCharacters();
- const render=()=>{raf=requestAnimationFrame(render);const dt=Math.min(clock.getDelta(),.05);for(const mixer of mixers)mixer.update(dt);const now=performance.now();updateMIHandAction(sim,now);updateMIHandAction(partner,now);if(moving&&target){const actor=activeAvatar||sim;const d=target.clone().sub(actor.position);d.y=0;if(d.length()<.16){moving=false;target=null;const nextWaypoint=actor.userData.miActionPath?.shift();if(nextWaypoint){target=nextWaypoint;moving=true;playLifeClip(actor,"Walk",.2);}else{actor.userData.miActionPath=null;playLifeClip(actor,"Idle",.22);if(pendingAction){const action=pendingAction;pendingAction=null;if(action==="sit"&&actor.userData.miSeatAnchor){actor.position.copy(actor.userData.miSeatAnchor);actor.rotation.y=actor.userData.miSeatRotation??-Math.PI/2;actor.userData.miSeatAnchor=null;actor.userData.miSeatRotation=undefined;}if(action==="sleep"&&actor.userData.miBedAnchor){const anchor=actor.userData.miBedAnchor;actor.position.set(anchor.x,anchor.y??0,anchor.z);actor.rotation.y=anchor.rotationY??0;actor.userData.miBedAnchor=null;}interact(action);}}}else{d.normalize();const speed=2.35;const next=actor.position.clone().addScaledVector(d,dt*speed);const radius=.34;const clear=(p)=>obstacles.every(o=>Math.hypot(p.x-o.x,p.z-o.z)>=o.r+radius)&&rectObstacles.every(o=>p.x<o.minX-radius||p.x>o.maxX+radius||p.z<o.minZ-radius||p.z>o.maxZ+radius);let resolved=next;if(!clear(next)){const slideX=actor.position.clone();slideX.x=next.x;const slideZ=actor.position.clone();slideZ.z=next.z;if(clear(slideX))resolved=slideX;else if(clear(slideZ))resolved=slideZ;else{moving=false;target=null;actor.userData.miActionPath=null;playLifeClip(actor,"Idle",.22);resolved=null;document.dispatchEvent(new CustomEvent("mi-sim-path-blocked",{detail:{action:pendingAction,position:actor.position.toArray()}}));}}if(resolved){actor.position.copy(resolved);actor.rotation.y=Math.atan2(d.x,d.z);}}}updateCamera();renderer.render(scene,camera);};
+ const render=()=>{raf=requestAnimationFrame(render);const dt=Math.min(clock.getDelta(),.05);for(const mixer of mixers)mixer.update(dt);const now=performance.now();updateMIHandAction(sim,now);updateMIHandAction(partner,now);updateMIHygieneAction(sim,now);updateMIHygieneAction(partner,now);if(moving&&target){const actor=activeAvatar||sim;const d=target.clone().sub(actor.position);d.y=0;if(d.length()<.16){moving=false;target=null;const nextWaypoint=actor.userData.miActionPath?.shift();if(nextWaypoint){target=nextWaypoint;moving=true;playLifeClip(actor,"Walk",.2);}else{actor.userData.miActionPath=null;playLifeClip(actor,"Idle",.22);if(pendingAction){const action=pendingAction;pendingAction=null;if(action==="sit"&&actor.userData.miSeatAnchor){actor.position.copy(actor.userData.miSeatAnchor);actor.rotation.y=actor.userData.miSeatRotation??-Math.PI/2;actor.userData.miSeatAnchor=null;actor.userData.miSeatRotation=undefined;}if(action==="sleep"&&actor.userData.miBedAnchor){const anchor=actor.userData.miBedAnchor;actor.position.set(anchor.x,anchor.y??0,anchor.z);actor.rotation.y=anchor.rotationY??0;actor.userData.miBedAnchor=null;}interact(action);}}}else{d.normalize();const speed=2.35;const next=actor.position.clone().addScaledVector(d,dt*speed);const radius=.34;const clear=(p)=>obstacles.every(o=>Math.hypot(p.x-o.x,p.z-o.z)>=o.r+radius)&&rectObstacles.every(o=>p.x<o.minX-radius||p.x>o.maxX+radius||p.z<o.minZ-radius||p.z>o.maxZ+radius);let resolved=next;if(!clear(next)){const slideX=actor.position.clone();slideX.x=next.x;const slideZ=actor.position.clone();slideZ.z=next.z;if(clear(slideX))resolved=slideX;else if(clear(slideZ))resolved=slideZ;else{moving=false;target=null;actor.userData.miActionPath=null;playLifeClip(actor,"Idle",.22);resolved=null;document.dispatchEvent(new CustomEvent("mi-sim-path-blocked",{detail:{action:pendingAction,position:actor.position.toArray()}}));}}if(resolved){actor.position.copy(resolved);actor.rotation.y=Math.atan2(d.x,d.z);}}}updateCamera();renderer.render(scene,camera);};
  furnitureLoadPromise.then(()=>{
   if(!renderer||!host)return;
   renderer.domElement.style.opacity="1";renderer.domElement.style.visibility="visible";
