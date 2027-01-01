@@ -72,6 +72,18 @@ test("expired invite cannot be redeemed",async()=>{
  const db=env.authenticatedContext(outsider,{email:"outsider-user@example.test"}).firestore();
  await assertFails(updateDoc(doc(db,"invites",expired),{partnerUid:outsider,partnerEmail:"outsider-user@example.test",status:"claimed",claimedAt:serverTimestamp()}));
 });
+test("already-paired account cannot create another invite",async()=>{
+ const paired="already-paired-user";
+ await env.withSecurityRulesDisabled(async c=>setDoc(doc(c.firestore(),"users",paired),{email:"already-paired-user@example.test",createdAt:Timestamp.now(),coupleId:"OLDPAIR12345"}));
+ const db=env.authenticatedContext(paired,{email:"already-paired-user@example.test"}).firestore();
+ await assertFails(setDoc(doc(db,"invites","NEWPAIR12345"),{ownerUid:paired,ownerEmail:"already-paired-user@example.test",initialState:state,status:"open",createdAt:serverTimestamp(),expiresAt:Timestamp.fromMillis(Date.now()+3600000)}));
+});
+test("already-paired account cannot redeem another open invite",async()=>{
+ const paired="already-paired-partner";
+ await env.withSecurityRulesDisabled(async c=>setDoc(doc(c.firestore(),"users",paired),{email:"already-paired-partner@example.test",createdAt:Timestamp.now(),coupleId:"OLDPAIR12345"}));
+ const db=env.authenticatedContext(paired,{email:"already-paired-partner@example.test"}).firestore();
+ await assertFails(updateDoc(doc(db,"invites",code),{partnerUid:paired,partnerEmail:"already-paired-partner@example.test",status:"claimed",claimedAt:serverTimestamp()}));
+});
 test("claimed invite cannot be redeemed a second time",async()=>{
  const db=env.authenticatedContext(outsider,{email:"outsider-user@example.test"}).firestore();
  await assertFails(updateDoc(doc(db,"invites",code),{partnerUid:outsider,partnerEmail:"outsider-user@example.test",status:"claimed",claimedAt:serverTimestamp()}));
