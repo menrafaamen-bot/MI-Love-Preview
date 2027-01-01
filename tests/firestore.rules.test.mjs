@@ -62,6 +62,20 @@ test("partner can redeem invite and atomically create couple plus initial shared
  const result=await getDoc(doc(db,"couples",pairCode));
  assert.deepEqual(result.data().members,[owner,partner]);
 });
+test("same account cannot redeem its own invite",async()=>{
+ const db=env.authenticatedContext(owner,{email:"owner-user@example.test"}).firestore();
+ await assertFails(updateDoc(doc(db,"invites",code),{partnerUid:owner,partnerEmail:"owner-user@example.test",status:"claimed",claimedAt:serverTimestamp()}));
+});
+test("expired invite cannot be redeemed",async()=>{
+ const expired="EXPIRED12345";
+ await env.withSecurityRulesDisabled(async c=>setDoc(doc(c.firestore(),"invites",expired),{ownerUid:owner,ownerEmail:"owner-user@example.test",initialState:state,status:"open",createdAt:Timestamp.now(),expiresAt:Timestamp.fromMillis(Date.now()-1000)}));
+ const db=env.authenticatedContext(outsider,{email:"outsider-user@example.test"}).firestore();
+ await assertFails(updateDoc(doc(db,"invites",expired),{partnerUid:outsider,partnerEmail:"outsider-user@example.test",status:"claimed",claimedAt:serverTimestamp()}));
+});
+test("claimed invite cannot be redeemed a second time",async()=>{
+ const db=env.authenticatedContext(outsider,{email:"outsider-user@example.test"}).firestore();
+ await assertFails(updateDoc(doc(db,"invites",code),{partnerUid:outsider,partnerEmail:"outsider-user@example.test",status:"claimed",claimedAt:serverTimestamp()}));
+});
 test("two authenticated partners can concurrently add data without losing either update",async()=>{
  const ownerDb=env.authenticatedContext(owner,{email:"owner-user@example.test"}).firestore();
  const partnerDb=env.authenticatedContext(partner,{email:"partner-user@example.test"}).firestore();
