@@ -14,4 +14,14 @@
   <text x="238" y="326" text-anchor="middle" font-family="Arial,sans-serif" font-size="190" font-weight="800" letter-spacing="-12" fill="#f0b7ce">mi</text>
   <path d="M365 92c-20-23-57-12-57 18 0 25 29 45 57 67 28-22 57-42 57-67 0-30-37-41-57-18z" fill="url(#heart)" stroke="#f8dce8" stroke-width="4"/>
   <path d="M338 112c4-8 12-12 20-11" fill="none" stroke="#fff" stroke-opacity=".65" stroke-width="6" stroke-linecap="round"/>
+  <g transform="translate(137 143)">
+    <ellipse cx="0" cy="-20" rx="10" ry="16" fill="#f6c5d9"/>
+    <ellipse cx="19" cy="-6" rx="10" ry="16" transform="rotate(72 19 -6)" fill="#e99fbe"/>
+    <ellipse cx="12" cy="17" rx="10" ry="16" transform="rotate(144 12 17)" fill="#f6c5d9"/>
+    <ellipse cx="-12" cy="17" rx="10" ry="16" transform="rotate(216 -12 17)" fill="#e99fbe"/>
+    <ellipse cx="-19" cy="-6" rx="10" ry="16" transform="rotate(288 -19 -6)" fill="#f6c5d9"/>
+    <circle cx="0" cy="0" r="8" fill="#e6c58e"/>
+    <path d="M0 34c-2 11-8 17-18 20" fill="none" stroke="#9dbb91" stroke-width="4" stroke-linecap="round"/>
+    <path d="M-9 47c-1-9-8-12-15-10 2 8 8 12 15 10z" fill="#9dbb91"/>
+  </g>
 </svg>
