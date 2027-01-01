@@ -32,7 +32,11 @@ jobs:
           });
           NODE
           for f in /tmp/mi-*.js /tmp/mi-*.mjs; do [ -e "$f" ] && node --check "$f"; done
-      - name: Run Firestore security rules emulator tests
+      - name: Test shared-state merge logic
+        run: |
+          node --check mi-sync-merge.js
+          node --test tests/sync-merge.test.mjs
+      - name: Run Firestore security rules and two-account emulator tests
         run: |
           npx firebase emulators:exec --only firestore --project demo-mi-couples "node --test tests/firestore.rules.test.mjs"
       - name: Run mobile interaction smoke test
