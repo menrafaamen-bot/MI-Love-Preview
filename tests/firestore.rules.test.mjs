@@ -45,6 +45,23 @@ test("shared state rejects unexpected keys",async()=>{
  await assertFails(setDoc(doc(db,"couples",code,"shared","state"),{state:{...state,admin:true},updatedBy:owner,updatedAt:serverTimestamp()}));
 });
 
+test("partner can redeem invite and atomically create couple plus initial shared state",async()=>{
+ const pairCode="PAIR1234ABCD";
+ await env.withSecurityRulesDisabled(async c=>{
+  await setDoc(doc(c.firestore(),"invites",pairCode),{ownerUid:owner,ownerEmail:"owner-user@example.test",initialState:state,status:"open",createdAt:Timestamp.now(),expiresAt:Timestamp.fromMillis(Date.now()+3600000)});
+ });
+ const db=env.authenticatedContext(partner,{email:"partner-user@example.test"}).firestore();
+ await assertSucceeds(runTransaction(db,async tx=>{
+  const inviteRef=doc(db,"invites",pairCode),inviteSnap=await tx.get(inviteRef),v=inviteSnap.data();
+  tx.update(inviteRef,{partnerUid:partner,partnerEmail:"partner-user@example.test",status:"claimed",claimedAt:serverTimestamp()});
+  tx.set(doc(db,"couples",pairCode),{inviteCode:pairCode,ownerUid:v.ownerUid,partnerUid:partner,members:[v.ownerUid,partner],createdAt:serverTimestamp()});
+  tx.set(doc(db,"users",owner),{coupleId:pairCode},{merge:true});
+  tx.set(doc(db,"users",partner),{coupleId:pairCode},{merge:true});
+  tx.set(doc(db,"couples",pairCode,"shared","state"),{state:v.initialState,updatedBy:partner,updatedAt:serverTimestamp()});
+ }));
+ const result=await getDoc(doc(db,"couples",pairCode));
+ assert.deepEqual(result.data().members,[owner,partner]);
+});
 test("two authenticated partners can concurrently add data without losing either update",async()=>{
  const ownerDb=env.authenticatedContext(owner,{email:"owner-user@example.test"}).firestore();
  const partnerDb=env.authenticatedContext(partner,{email:"partner-user@example.test"}).firestore();
