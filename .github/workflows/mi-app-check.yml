@@ -52,6 +52,9 @@ jobs:
             await page.goto('http://127.0.0.1:4173',{waitUntil:'networkidle'});
             await page.getByText('اكتشفا mi').waitFor();
             await page.locator('#miSignupBtn').waitFor({state:'visible',timeout:30000});
+            await page.locator('#miNewYearGift').waitFor({state:'visible'});
+            await page.locator('#miOpenGift').click();
+            await page.locator('#miNewYearGift').waitFor({state:'hidden'});
             if(!(await page.locator('#miCreateInvite').isHidden()))throw new Error('Pairing controls should stay private until sign-in.');
             for(const label of ['الألعاب','أسئلة بيننا','أفكار المواعيد','التحديات','ذكرياتنا','أحلامنا','رسائل الحب','كيف نشعر؟','مناسباتنا']){
               if(await page.getByRole('button',{name:new RegExp(label)}).count()===0)throw new Error('Missing feature: '+label);
