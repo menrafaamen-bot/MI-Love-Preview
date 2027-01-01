@@ -1,7 +1,8 @@
 import test, { before, after } from "node:test";
 import assert from "node:assert/strict";
 import { initializeTestEnvironment, assertSucceeds, assertFails } from "@firebase/rules-unit-testing";
-import { doc, getDoc, setDoc, updateDoc, serverTimestamp, Timestamp } from "firebase/firestore";
+import { doc, getDoc, setDoc, updateDoc, serverTimestamp, Timestamp, runTransaction } from "firebase/firestore";
+import { miMergeStates } from "../mi-sync-merge.js";
 import fs from "node:fs";
 
 const owner="owner-user", partner="partner-user", outsider="outsider-user", code="ABC123DEF456";
@@ -42,4 +43,21 @@ test("outsider cannot read or write shared state",async()=>{
 test("shared state rejects unexpected keys",async()=>{
  const db=env.authenticatedContext(owner,{email:"owner-user@example.test"}).firestore();
  await assertFails(setDoc(doc(db,"couples",code,"shared","state"),{state:{...state,admin:true},updatedBy:owner,updatedAt:serverTimestamp()}));
+});
+
+test("two authenticated partners can concurrently add data without losing either update",async()=>{
+ const ownerDb=env.authenticatedContext(owner,{email:"owner-user@example.test"}).firestore();
+ const partnerDb=env.authenticatedContext(partner,{email:"partner-user@example.test"}).firestore();
+ const refFor=db=>doc(db,"couples",code,"shared","state");
+ const ownerLocal={...state,memories:[{id:"owner-memory",title:"Owner"}]};
+ const partnerLocal={...state,wishlist:["Partner trip"]};
+ const write=(db,uid,local)=>runTransaction(db,async tx=>{
+  const ref=refFor(db),snap=await tx.get(ref),latest=snap.data().state;
+  const merged=miMergeStates(state,local,latest);
+  tx.set(ref,{state:merged,updatedBy:uid,updatedAt:serverTimestamp()});
+ });
+ await Promise.all([write(ownerDb,owner,ownerLocal),write(partnerDb,partner,partnerLocal)]);
+ const finalSnap=await getDoc(refFor(ownerDb));
+ assert.deepEqual(finalSnap.data().state.memories,[{id:"owner-memory",title:"Owner"}]);
+ assert.deepEqual(finalSnap.data().state.wishlist,["Partner trip"]);
 });
