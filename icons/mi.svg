@@ -1,1 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#17121d"/><circle cx="256" cy="256" r="190" fill="#2b2233" stroke="#e9a0bd" stroke-width="8"/><text x="256" y="318" text-anchor="middle" font-family="Arial,sans-serif" font-size="190" font-weight="800" letter-spacing="-12" fill="#e9a0bd">mi</text><circle cx="390" cy="120" r="18" fill="#d9c39a"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#382638"/>
+      <stop offset="1" stop-color="#17121d"/>
+    </linearGradient>
+    <linearGradient id="heart" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f4bfd3"/>
+      <stop offset="1" stop-color="#d985aa"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <circle cx="256" cy="256" r="190" fill="#2b2233" stroke="#e9a0bd" stroke-opacity=".72" stroke-width="8"/>
+  <text x="238" y="326" text-anchor="middle" font-family="Arial,sans-serif" font-size="190" font-weight="800" letter-spacing="-12" fill="#f0b7ce">mi</text>
+  <path d="M365 92c-20-23-57-12-57 18 0 25 29 45 57 67 28-22 57-42 57-67 0-30-37-41-57-18z" fill="url(#heart)" stroke="#f8dce8" stroke-width="4"/>
+  <path d="M338 112c4-8 12-12 20-11" fill="none" stroke="#fff" stroke-opacity=".65" stroke-width="6" stroke-linecap="round"/>
+</svg>
