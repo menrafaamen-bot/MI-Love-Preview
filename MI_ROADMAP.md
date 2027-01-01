@@ -62,6 +62,7 @@ Preserve the surprise for Iman: do not invite her to register or test until Mano
 - [ ] Iman is invited only after Mano confirms the surprise is ready.
 
 ## Current verified status
+- Removed the obsolete Babylon/3D prototype source files, related legacy visual workflows, and their unused asset-credit files from this branch. The branch now contains only the 2D couples app, its Firebase rules, roadmap, and the active mobile-check workflow.
 - Initial 2D app shell, expanded activity library, Firebase account UI, password recovery, and invite-pairing UI are committed on `mi-couples-app`.
 - Pairing writes use the existing invite/couples document shape and transaction pattern.
 - Local memories, wishlist, letters, moods, calendar, and game progress are not yet synchronized between phones.
