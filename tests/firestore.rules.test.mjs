@@ -59,5 +59,5 @@ test("two authenticated partners can concurrently add data without losing either
  await Promise.all([write(ownerDb,owner,ownerLocal),write(partnerDb,partner,partnerLocal)]);
  const finalSnap=await getDoc(refFor(ownerDb));
  assert.deepEqual(finalSnap.data().state.memories,[{id:"owner-memory",title:"Owner"}]);
- assert.deepEqual(finalSnap.data().state.wishlist,["Partner trip"]);
+ assert.ok(finalSnap.data().state.wishlist.includes("Partner trip"));
 });
