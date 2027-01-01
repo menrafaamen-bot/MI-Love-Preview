@@ -1,0 +1,17 @@
+{
+  "name": "mi-couples-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Private couples app for Android built with Capacitor",
+  "scripts": {
+    "android:prepare": "mkdir -p www && cp index.html mi-sync-merge.js www/",
+    "android:add": "npx cap add android",
+    "android:sync": "npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/core": "7.4.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "7.4.3"
+  }
+}
