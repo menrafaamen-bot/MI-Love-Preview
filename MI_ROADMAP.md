@@ -28,9 +28,12 @@ Preserve the surprise for Iman: do not invite her to register or test until Mano
 - [ ] Add account deletion and explicit data-retention flows.
 
 ## Phase 2 — Shared cloud data
-- [ ] Deploy and test strict Firestore rules for couple-owned content.
+- [x] Add strict Firestore rule definitions for one-couple-per-account and member-only shared state (not yet deployed).
+- [x] Implement Firestore real-time shared-state listener and debounced writes in the app code.
+- [ ] Deploy and live-test strict Firestore rules for couple-owned content.
 - [ ] Shared real-time chat with message ordering, pagination, and safe deletion.
-- [ ] Shared memories with create, edit, delete, search, and date filters.
+- [x] Shared-state transport covers memories, wishlist, letters, events, moods, challenges, and game sessions through one couple-scoped document.
+- [ ] Live-test shared memories with create, edit, delete, search, and date filters on two accounts.
 - [ ] Shared wishlist, dates, calendar events, moods, and challenge progress.
 - [ ] Offline state, reconnect handling, and duplicate-write protection.
 - [ ] Optional image sharing through private Storage paths with size/type limits.
@@ -43,7 +46,8 @@ Preserve the surprise for Iman: do not invite her to register or test until Mano
 - [x] Add turn-based two-player answer entry for each game prompt, with separate answer fields and saved completed local game sessions.
 - [ ] Add answer choices, scoring where appropriate, and replay.
 - [ ] Add riddles, word games, memory games, and cooperative challenges with real interaction logic.
-- [ ] Synchronize game rounds between the two paired accounts.
+- [x] Add code path to synchronize saved game sessions through the couple-scoped shared state.
+- [ ] Verify synchronized game rounds on two accounts.
 - [ ] Test reconnects, simultaneous actions, and duplicate taps.
 
 ## Phase 4 — Personalization and polish
@@ -66,7 +70,7 @@ Preserve the surprise for Iman: do not invite her to register or test until Mano
 - Removed the obsolete Babylon/3D prototype source files, related legacy visual workflows, and their unused asset-credit files from this branch. The branch now contains only the 2D couples app, its Firebase rules, roadmap, and the active mobile-check workflow.
 - Initial 2D app shell, expanded activity library, Firebase account UI, password recovery, and invite-pairing UI are committed on `mi-couples-app`.
 - Pairing writes use the existing invite/couples document shape and transaction pattern.
-- Game rounds now support two local player turns and save completed answer sessions on the current device; they are not yet synchronized between phones.
+- Game rounds support two local player turns and save completed answer sessions; the app now includes a Firestore shared-state sync path for paired accounts, but live two-phone sync has not yet been verified.
 - Local memories, wishlist, letters, moods, calendar, and game progress are not yet synchronized between phones.
 - JavaScript validation and mobile browser smoke test passed in GitHub Actions run 53058425174. This does not verify live Firebase account flows or two-phone synchronization.
-- No production deployment or Firestore rules deployment is claimed.
+- No production deployment or Firestore rules deployment is claimed. The current shared-sync and pairing-rule changes require live Firebase testing before release.
