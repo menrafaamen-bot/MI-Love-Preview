@@ -1,0 +1,45 @@
+import test, { before, after } from "node:test";
+import assert from "node:assert/strict";
+import { initializeTestEnvironment, assertSucceeds, assertFails } from "@firebase/rules-unit-testing";
+import { doc, getDoc, setDoc, updateDoc, serverTimestamp, Timestamp } from "firebase/firestore";
+import fs from "node:fs";
+
+const owner="owner-user", partner="partner-user", outsider="outsider-user", code="ABC123DEF456";
+const state={memories:[],wishlist:[],letters:[],events:[],moods:[],done:[],gameSessions:[]};
+let env;
+before(async()=>{
+ env=await initializeTestEnvironment({projectId:"demo-mi-couples",firestore:{rules:fs.readFileSync("firestore.rules","utf8")}});
+ await env.withSecurityRulesDisabled(async c=>{
+  const db=c.firestore();
+  for(const uid of [owner,partner,outsider]) await setDoc(doc(db,"users",uid),{email:uid+"@example.test",createdAt:Timestamp.now()});
+  await setDoc(doc(db,"invites",code),{ownerUid:owner,ownerEmail:"owner-user@example.test",initialState:state,status:"open",createdAt:Timestamp.now(),expiresAt:Timestamp.fromMillis(Date.now()+3600000)});
+  await setDoc(doc(db,"couples",code),{inviteCode:code,ownerUid:owner,partnerUid:partner,members:[owner,partner],createdAt:Timestamp.now()});
+  await setDoc(doc(db,"couples",code,"shared","state"),{state,updatedBy:owner,updatedAt:Timestamp.now()});
+ });
+});
+after(async()=>{if(env)await env.cleanup()});
+test("invite owner can refresh only pending initial state",async()=>{
+ const db=env.authenticatedContext(owner,{email:"owner-user@example.test"}).firestore();
+ await assertSucceeds(updateDoc(doc(db,"invites",code),{initialState:{...state,memories:[{title:"new"}]}}));
+});
+test("non-owner cannot refresh invite state",async()=>{
+ const db=env.authenticatedContext(partner,{email:"partner-user@example.test"}).firestore();
+ await assertFails(updateDoc(doc(db,"invites",code),{initialState:state}));
+});
+test("owner cannot change invite status through refresh permission",async()=>{
+ const db=env.authenticatedContext(owner,{email:"owner-user@example.test"}).firestore();
+ await assertFails(updateDoc(doc(db,"invites",code),{status:"claimed",initialState:state}));
+});
+test("couple member can update shared state",async()=>{
+ const db=env.authenticatedContext(partner,{email:"partner-user@example.test"}).firestore();
+ await assertSucceeds(setDoc(doc(db,"couples",code,"shared","state"),{state:{...state,wishlist:[{title:"Together"}]},updatedBy:partner,updatedAt:serverTimestamp()}));
+});
+test("outsider cannot read or write shared state",async()=>{
+ const db=env.authenticatedContext(outsider,{email:"outsider-user@example.test"}).firestore();
+ await assertFails(getDoc(doc(db,"couples",code,"shared","state")));
+ await assertFails(setDoc(doc(db,"couples",code,"shared","state"),{state,updatedBy:outsider,updatedAt:serverTimestamp()}));
+});
+test("shared state rejects unexpected keys",async()=>{
+ const db=env.authenticatedContext(owner,{email:"owner-user@example.test"}).firestore();
+ await assertFails(setDoc(doc(db,"couples",code,"shared","state"),{state:{...state,admin:true},updatedBy:owner,updatedAt:serverTimestamp()}));
+});
