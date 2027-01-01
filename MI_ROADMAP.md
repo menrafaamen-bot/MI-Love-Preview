@@ -40,7 +40,8 @@ Preserve the surprise for Iman: do not invite her to register or test until Mano
 - [x] Add four question categories with 22 questions each.
 - [x] Add 20 date ideas, 20 daily challenges, and 13 letter starters.
 - [x] Add local memories, wishlist, mood check-ins, calendar, and random activity picker.
-- [ ] Add interactive answer choices, turn-taking, scoring where appropriate, and replay.
+- [x] Add turn-based two-player answer entry for each game prompt, with separate answer fields and saved completed local game sessions.
+- [ ] Add answer choices, scoring where appropriate, and replay.
 - [ ] Add riddles, word games, memory games, and cooperative challenges with real interaction logic.
 - [ ] Synchronize game rounds between the two paired accounts.
 - [ ] Test reconnects, simultaneous actions, and duplicate taps.
@@ -65,6 +66,7 @@ Preserve the surprise for Iman: do not invite her to register or test until Mano
 - Removed the obsolete Babylon/3D prototype source files, related legacy visual workflows, and their unused asset-credit files from this branch. The branch now contains only the 2D couples app, its Firebase rules, roadmap, and the active mobile-check workflow.
 - Initial 2D app shell, expanded activity library, Firebase account UI, password recovery, and invite-pairing UI are committed on `mi-couples-app`.
 - Pairing writes use the existing invite/couples document shape and transaction pattern.
+- Game rounds now support two local player turns and save completed answer sessions on the current device; they are not yet synchronized between phones.
 - Local memories, wishlist, letters, moods, calendar, and game progress are not yet synchronized between phones.
 - JavaScript validation and mobile browser smoke test passed in GitHub Actions run 53058425174. This does not verify live Firebase account flows or two-phone synchronization.
 - No production deployment or Firestore rules deployment is claimed.
