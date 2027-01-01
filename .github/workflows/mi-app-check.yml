@@ -51,7 +51,16 @@ jobs:
             }
             await page.getByRole('button',{name:/الألعاب/}).first().click();
             await page.getByRole('button',{name:/ابدآ الجولة/}).first().click();
-            await page.getByRole('button',{name:/التالي/}).click();
+            for(let q=0;q<12;q++){
+              await page.locator('#roundAnswer').fill('إجابة اللاعب الأول '+q);
+              await page.getByRole('button',{name:/حفظ الإجابة والانتقال للشريك/}).click();
+              await page.locator('#roundAnswer').fill('إجابة اللاعب الثاني '+q);
+              await page.getByRole('button',{name:/حفظ الإجابتين والانتقال للسؤال التالي/}).click();
+            }
+            await page.getByRole('button',{name:/العودة للألعاب/}).waitFor();
+            const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('mi-couple-prototype-v1')||'{}').gameSessions||[]);
+            if(saved.length!==1||saved[0].rounds.length!==12)throw new Error('Two-player game session was not saved correctly.');
+            await page.getByRole('button',{name:/العودة للألعاب/}).click();
             await page.getByRole('button',{name:/الرئيسية/}).last().click();
             await page.getByRole('button',{name:/ذكرياتنا/}).first().click();
             await page.locator('#memTitle').fill('اختبار');
