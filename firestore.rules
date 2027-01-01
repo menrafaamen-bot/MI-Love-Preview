@@ -40,6 +40,12 @@ service cloud.firestore {
    allow list, delete: if false;
    allow update: if signedIn()
     && resource.data.status == 'open'
+    && resource.data.ownerUid == request.auth.uid
+    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['initialState'])
+    && request.resource.data.initialState is map
+    && request.resource.data.initialState.keys().hasOnly(['memories','wishlist','letters','events','moods','done','gameSessions']);
+   allow update: if signedIn()
+    && resource.data.status == 'open'
     && resource.data.ownerUid != request.auth.uid
     && request.time < resource.data.expiresAt
     && !get(/databases/$(database)/documents/users/$(request.auth.uid)).data.keys().hasAny(['coupleId'])
