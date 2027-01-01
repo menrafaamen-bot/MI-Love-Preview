@@ -23,7 +23,9 @@ service cloud.firestore {
   match /invites/{code} {
    allow create: if signedIn()
     && !get(/databases/$(database)/documents/users/$(request.auth.uid)).data.keys().hasAny(['coupleId'])
-    && request.resource.data.keys().hasOnly(['ownerUid','ownerEmail','status','createdAt','expiresAt'])
+    && request.resource.data.keys().hasOnly(['ownerUid','ownerEmail','initialState','status','createdAt','expiresAt'])
+    && request.resource.data.initialState is map
+    && request.resource.data.initialState.keys().hasOnly(['memories','wishlist','letters','events','moods','done','gameSessions'])
     && request.resource.data.ownerUid == request.auth.uid
     && request.resource.data.ownerEmail == request.auth.token.email
     && request.resource.data.status == 'open'
@@ -67,7 +69,15 @@ service cloud.firestore {
    match /shared/{documentId} {
     allow get: if coupleMember(coupleId);
     allow list, delete: if false;
-    allow create, update: if coupleMember(coupleId)
+    allow create: if signedIn()
+     && documentId == 'state'
+     && request.auth.uid in getAfter(/databases/$(database)/documents/couples/$(coupleId)).data.members
+     && request.resource.data.keys().hasOnly(['state','updatedBy','updatedAt'])
+     && request.resource.data.updatedBy == request.auth.uid
+     && request.resource.data.updatedAt == request.time
+     && request.resource.data.state is map
+     && request.resource.data.state.keys().hasOnly(['memories','wishlist','letters','events','moods','done','gameSessions']);
+    allow update: if coupleMember(coupleId)
      && documentId == 'state'
      && request.resource.data.keys().hasOnly(['state','updatedBy','updatedAt'])
      && request.resource.data.updatedBy == request.auth.uid
