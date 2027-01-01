@@ -1,0 +1,21 @@
+{
+  "name": "mi — just us",
+  "short_name": "mi",
+  "description": "مساحة خاصة لشخصين",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#141019",
+  "theme_color": "#17121d",
+  "icons": [
+    {
+      "src": "./icons/mi.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
