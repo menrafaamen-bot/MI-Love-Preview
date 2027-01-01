@@ -24,7 +24,7 @@ Preserve the surprise for Iman: do not invite her to register or test until Mano
 - [x] Keep invite generation private; no automatic invitation is sent.
 - [x] Run JavaScript syntax validation and mobile browser interaction smoke tests on the current branch (GitHub Actions run 53058425174 passed). Firebase Auth and Firestore rules still require separate live-project verification.
 - [ ] Verify invite expiry, same-account rejection, duplicate redemption, and concurrent redemption with two controlled test accounts.
-- [ ] Prevent a user who is already paired from creating or joining another couple.
+- [ ] Prevent a user who is already paired from creating or joining another couple (client-side guard and two additional Firestore rule tests committed; latest CI verification pending).
 - [ ] Add account deletion and explicit data-retention flows.
 
 ## Phase 2 — Shared cloud data
