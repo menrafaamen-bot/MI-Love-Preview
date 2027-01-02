@@ -1,7 +1,7 @@
 name: MI couples app check
 on:
   push:
-    branches: [mi-couples-app]
+    branches: [mi-couples-app, fix/live-couples-questions]
   workflow_dispatch:
 permissions:
   contents: read
@@ -59,18 +59,27 @@ jobs:
             for(const label of ['الألعاب','أسئلة بيننا','أفكار المواعيد','التحديات','ذكرياتنا','أحلامنا','رسائل الحب','كيف نشعر؟','مناسباتنا']){
               if(await page.getByRole('button',{name:new RegExp(label)}).count()===0)throw new Error('Missing feature: '+label);
             }
+            await page.evaluate(()=>{window.miPairReady=true;window.miUserId='owner-test'});
             await page.getByRole('button',{name:/الألعاب/}).first().click();
             await page.getByRole('button',{name:/ابدآ الجولة/}).first().click();
-            for(let q=0;q<12;q++){
-              await page.locator('#roundAnswer').fill('إجابة اللاعب الأول '+q);
-              await page.getByRole('button',{name:/حفظ الإجابة والانتقال للشريك/}).click();
-              await page.locator('#roundAnswer').fill('إجابة اللاعب الثاني '+q);
-              await page.getByRole('button',{name:/حفظ الإجابتين والانتقال للسؤال التالي/}).click();
-            }
-            await page.getByRole('button',{name:/العودة للألعاب/}).waitFor();
-            const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('mi-couple-prototype-v1')||'{}').gameSessions||[]);
-            if(saved.length!==1||saved[0].rounds.length!==12)throw new Error('Two-player game session was not saved correctly.');
-            await page.getByRole('button',{name:/العودة للألعاب/}).click();
+            await page.locator('#liveAnswer').fill('إجابة المستخدم الأول');
+            await page.getByRole('button',{name:/إرسال إجابتي/}).click();
+            if(!(await page.getByText(/بانتظار إجابة شريكك/).count()))throw new Error('The first player should wait for the partner answer.');
+            await page.evaluate(()=>{
+              const st=JSON.parse(localStorage.getItem('mi-couple-prototype-v1')||'{}');
+              const start=st.gameSessions.find(x=>x.kind==='mi-live-start');
+              st.gameSessions.push({id:'partner-answer-0',kind:'mi-live-answer',sessionId:start.sessionId,questionIndex:0,uid:'partner-test',answer:'إجابة إيمان',createdAt:Date.now()});
+              window.miApplyRemoteState(JSON.stringify(st));
+            });
+            await page.getByText('السؤال 2 من 12').waitFor();
+            if(!(await page.getByText('إجابة المستخدم الأول').count()))throw new Error('The user answer was not shown in the shared history.');
+            if(!(await page.getByText('إجابة إيمان').count()))throw new Error('The partner answer was not shown in the shared history.');
+            await page.locator('#liveAnswer').fill('إجابة السؤال الثاني');
+            await page.getByRole('button',{name:/إرسال إجابتي/}).click();
+            await page.reload();
+            await page.getByRole('button',{name:/الألعاب/}).first().click();
+            await page.getByRole('button',{name:/متابعة الجولة الحالية/}).click();
+            if(!(await page.getByText('السؤال 2 من 12').count()))throw new Error('The live round did not resume after reload.');
             await page.getByRole('button',{name:/الرئيسية/}).last().click();
             await page.getByRole('button',{name:/ذكرياتنا/}).first().click();
             await page.locator('#memTitle').fill('اختبار');

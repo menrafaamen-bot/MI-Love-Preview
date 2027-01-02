@@ -22,3 +22,12 @@ test("does not overwrite remote changes when local state is unchanged",()=>{
  const base={...empty,letters:["before"]},remote={...base,letters:["before","remote"]};
  assert.deepEqual(miMergeStates(base,base,remote).letters,["before","remote"]);
 });
+
+test("merges both partners' live quiz answers without losing either answer",()=>{
+ const session={id:"start-1",kind:"mi-live-start",sessionId:"room-1",questions:["Q1","Q2"]};
+ const base={...empty,gameSessions:[session]};
+ const ownerAnswer={id:"answer-owner-1",kind:"mi-live-answer",sessionId:"room-1",questionIndex:0,uid:"owner",answer:"owner answer"};
+ const partnerAnswer={id:"answer-partner-1",kind:"mi-live-answer",sessionId:"room-1",questionIndex:0,uid:"partner",answer:"partner answer"};
+ const merged=miMergeStates(base,{...base,gameSessions:[session,ownerAnswer]},{...base,gameSessions:[session,partnerAnswer]});
+ assert.deepEqual(merged.gameSessions.filter(x=>x.kind==="mi-live-answer").map(x=>x.uid).sort(),["owner","partner"]);
+});

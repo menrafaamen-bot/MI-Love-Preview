@@ -40,6 +40,14 @@ test("outsider cannot read or write shared state",async()=>{
  await assertFails(getDoc(doc(db,"couples",code,"shared","state")));
  await assertFails(setDoc(doc(db,"couples",code,"shared","state"),{state,updatedBy:outsider,updatedAt:serverTimestamp()}));
 });
+test("shared state accepts live quiz start and answer events in gameSessions",async()=>{
+ const db=env.authenticatedContext(owner,{email:"owner-user@example.test"}).firestore();
+ const gameSessions=[
+  {id:"start-1",kind:"mi-live-start",sessionId:"room-1",questions:["Q1","Q2"]},
+  {id:"answer-1",kind:"mi-live-answer",sessionId:"room-1",questionIndex:0,uid:owner,answer:"My answer"}
+ ];
+ await assertSucceeds(setDoc(doc(db,"couples",code,"shared","state"),{state:{...state,gameSessions},updatedBy:owner,updatedAt:serverTimestamp()}));
+});
 test("shared state rejects unexpected keys",async()=>{
  const db=env.authenticatedContext(owner,{email:"owner-user@example.test"}).firestore();
  await assertFails(setDoc(doc(db,"couples",code,"shared","state"),{state:{...state,admin:true},updatedBy:owner,updatedAt:serverTimestamp()}));
